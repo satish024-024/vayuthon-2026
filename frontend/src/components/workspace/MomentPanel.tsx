@@ -41,9 +41,9 @@ function Section({
 }
 
 /** Keyframe image. A load failure shows a label and keeps the shot visible. */
-function Keyframe({ src, alt }: { src: string; alt: string }) {
+function Keyframe({ src, alt }: { src: string | null; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  if (!src || failed) {
     return (
       <div className="flex aspect-video w-full items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] bg-surface-2 text-[12px] text-text-muted">
         keyframe unavailable
@@ -72,7 +72,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
     <div className="flex flex-col gap-2.5">
       <Keyframe
         key={shot.id}
-        src={keyframeUrl(jobId, shot.id)}
+        src={shot.keyframe ? keyframeUrl(jobId, shot.id) : null}
         alt={`Keyframe for ${shot.id}`}
       />
       <dl className="flex flex-col">
@@ -85,7 +85,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
           label="Production label"
           value={shot.production_label ?? "no label"}
         />
-        {shot.production_label !== null ? (
+        {shot.production_label !== null && typeof shot.label_confidence === "number" ? (
           <Stat
             label="Label confidence"
             value={shot.label_confidence.toFixed(2)}

@@ -12,7 +12,7 @@ export const COPY = {
     "Vertex-order assumption: TRIBE v2 output is mapped as left hemisphere (0-10241) followed by right hemisphere (10242-20483) on fsaverage5.",
   vertexStripLabel: "Vertex-index order, not anatomical",
   unitText: "model output units as returned by TRIBE v2 (not calibrated BOLD %)",
-  demoBadge: "Precomputed sample analysis",
+  demoBadge: "Precomputed analysis",
   noAudioTribeNote:
     "No audio track in the source video. The TRIBE v2 audio modality input is absent for this job.",
   offsetNotes: {

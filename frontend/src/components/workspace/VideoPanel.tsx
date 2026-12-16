@@ -239,20 +239,24 @@ export function VideoPanel() {
       ) : null}
 
       <dl className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-[12px]">
-        <div className="flex items-baseline justify-between gap-3 py-2">
-          <dt className="text-text-secondary">Resolution</dt>
-          <dd className="font-mono tabular-nums text-text">
-            {video.width > 0 && video.height > 0
-              ? `${video.width} × ${video.height}`
-              : "unknown"}
-          </dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-3 py-2">
-          <dt className="text-text-secondary">Frame rate</dt>
-          <dd className="font-mono tabular-nums text-text">
-            {video.fps > 0 ? `${Number(video.fps.toFixed(3))} fps` : "unknown"}
-          </dd>
-        </div>
+        {!isAudioOnly ? (
+          <>
+            <div className="flex items-baseline justify-between gap-3 py-2">
+              <dt className="text-text-secondary">Resolution</dt>
+              <dd className="font-mono tabular-nums text-text">
+                {video.width > 0 && video.height > 0
+                  ? `${video.width} × ${video.height}`
+                  : "unknown"}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 py-2">
+              <dt className="text-text-secondary">Frame rate</dt>
+              <dd className="font-mono tabular-nums text-text">
+                {video.fps > 0 ? `${Number(video.fps.toFixed(3))} fps` : "unknown"}
+              </dd>
+            </div>
+          </>
+        ) : null}
         <div className="flex items-baseline justify-between gap-3 py-2">
           <dt className="text-text-secondary">Duration</dt>
           <dd className="font-mono tabular-nums text-text">

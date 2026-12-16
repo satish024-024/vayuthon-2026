@@ -74,7 +74,8 @@ export function ExperimentsView() {
 
   const base = `/jobs/${encodeURIComponent(jobId)}`;
   const status = analysis?.status ?? "unknown";
-  const canGenerate = status === "completed";
+  const isAudioOnly = analysis?.stimulus?.kind === "audio";
+  const canGenerate = status === "completed" && !isAudioOnly;
 
   async function handleGenerate() {
     if (!canGenerate || phase === "generating") return;
@@ -226,13 +227,15 @@ export function ExperimentsView() {
 
       {sorted.length === 0 ? (
         <EmptyState
-          title="Ready to design experiments"
+          title={isAudioOnly ? "Unavailable for audio-only" : "Ready to design experiments"}
           reason={
-            !canGenerate
-              ? `Job status is ${status}. Experiments can be generated once the job completes.`
-              : persistedBanner.kind !== "none"
-                ? "No experiments saved for this job."
-                : "No recommendations generated for this job yet. Use Generate experiments above to run gemini-2.5-flash on this job's shots and signal summary."
+            isAudioOnly
+              ? "Audio-only uploads do not include visual shots or predicted fMRI responses; editing experiments require a video timeline."
+              : !canGenerate
+                ? `Job status is ${status}. Experiments can be generated once the job completes.`
+                : persistedBanner.kind !== "none"
+                  ? "No experiments saved for this job."
+                  : "No recommendations generated for this job yet. Use Generate experiments above to run gemini-2.5-flash on this job's shots and signal summary."
           }
         />
       ) : (

@@ -174,14 +174,9 @@ export function extractVideoFirstFrame(file: File): Promise<string | null> {
 export async function decodeAudioWaveformBars(
   file: File,
   barCount = 24
-): Promise<{ bars: number[]; durationS: number | null }> {
-  const fallbackBars = Array.from({ length: barCount }, (_, idx) => {
-    const phase = (idx / Math.max(1, barCount - 1)) * Math.PI * 3.1;
-    return Number((0.24 + 0.62 * Math.abs(Math.sin(phase))).toFixed(2));
-  });
-
+): Promise<{ bars: number[] | null; durationS: number | null }> {
   if (typeof window === "undefined") {
-    return { bars: fallbackBars, durationS: null };
+    return { bars: null, durationS: null };
   }
 
   const AudioCtx =
@@ -189,7 +184,7 @@ export async function decodeAudioWaveformBars(
     (window as unknown as { webkitAudioContext?: typeof AudioContext })
       .webkitAudioContext;
   if (!AudioCtx) {
-    return { bars: fallbackBars, durationS: null };
+    return { bars: null, durationS: null };
   }
 
   let ctx: AudioContext | null = null;
@@ -218,7 +213,7 @@ export async function decodeAudioWaveformBars(
     );
     return { bars: normalized, durationS: audioBuffer.duration };
   } catch {
-    return { bars: fallbackBars, durationS: null };
+    return { bars: null, durationS: null };
   } finally {
     if (ctx) {
       await ctx.close().catch(() => undefined);

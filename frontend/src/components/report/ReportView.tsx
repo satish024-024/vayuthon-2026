@@ -83,14 +83,20 @@ function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
                 {shot.index}
               </td>
               <td className="py-2 pr-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={shotKeyframeUrl(jobId, shot.id)}
-                  alt={`Keyframe for ${shot.id}`}
-                  width={96}
-                  height={54}
-                  className="w-[96px] rounded-[10px] object-cover ring-1 ring-[var(--hairline)]"
-                />
+                {shot.keyframe ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={shotKeyframeUrl(jobId, shot.id)}
+                    alt={`Keyframe for ${shot.id}`}
+                    width={96}
+                    height={54}
+                    className="w-[96px] rounded-[10px] object-cover ring-1 ring-[var(--hairline)]"
+                  />
+                ) : (
+                  <span className="inline-flex h-[54px] w-[96px] items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] bg-surface-2 text-[10px] text-text-muted">
+                    no frame
+                  </span>
+                )}
               </td>
               <td className="py-2 pr-3 font-mono tabular-nums text-text">
                 {fmtTime(shot.start_s)}

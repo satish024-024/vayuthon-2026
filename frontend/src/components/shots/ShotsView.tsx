@@ -39,7 +39,7 @@ function ShotKeyframeThumb({
   className: string;
 }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  if (!src || failed) {
     return (
       <div
         className={`flex items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] bg-surface-2 text-[10px] text-text-muted ${className}`}
@@ -217,7 +217,7 @@ export function ShotsView() {
                     <td className="py-2.5 pr-4 align-middle">
                       <Link href={href} className="block w-28">
                         <ShotKeyframeThumb
-                          src={keyframeUrl(jobId, shot.id)}
+                          src={shot.keyframe ? keyframeUrl(jobId, shot.id) : ""}
                           alt={`Shot ${shot.index} keyframe`}
                           className="aspect-video w-28 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)] transition-all duration-150 group-hover:ring-coral/70"
                         />
@@ -241,7 +241,9 @@ export function ShotsView() {
                               {shot.production_label}
                             </span>
                             <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
-                              {shot.label_confidence.toFixed(2)}
+                              {typeof shot.label_confidence === "number"
+                                ? shot.label_confidence.toFixed(2)
+                                : "—"}
                             </span>
                           </div>
                         ) : (
@@ -292,7 +294,7 @@ export function ShotsView() {
               >
                 <div className="flex items-start gap-3">
                   <ShotKeyframeThumb
-                    src={keyframeUrl(jobId, shot.id)}
+                    src={shot.keyframe ? keyframeUrl(jobId, shot.id) : ""}
                     alt={`Shot ${shot.index} keyframe`}
                     className="aspect-video w-24 shrink-0 rounded-[8px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)]"
                   />
@@ -327,7 +329,11 @@ export function ShotsView() {
                             {shot.production_label}
                           </span>{" "}
                           <span className="font-mono tabular-nums text-text-muted">
-                            ({shot.label_confidence.toFixed(2)})
+                            (
+                            {typeof shot.label_confidence === "number"
+                              ? shot.label_confidence.toFixed(2)
+                              : "—"}
+                            )
                           </span>
                         </span>
                       ) : (

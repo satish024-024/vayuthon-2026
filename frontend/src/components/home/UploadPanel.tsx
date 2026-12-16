@@ -148,7 +148,7 @@ function AudioWaveformPreview({
   playing,
   onTogglePlay,
 }: {
-  bars: number[];
+  bars: number[] | null;
   playing: boolean;
   onTogglePlay: () => void;
 }) {
@@ -176,23 +176,27 @@ function AudioWaveformPreview({
         )}
       </button>
 
-      <div
-        aria-hidden="true"
-        className="flex h-7 flex-1 items-center gap-[1.5px]"
-      >
-        {bars.slice(0, 16).map((amp, i) => (
-          <span
-            key={i}
-            style={{
-              height: `${Math.round(amp * 100)}%`,
-              animationDelay: `${(i % 6) * 90}ms`,
-            }}
-            className={`w-[2px] rounded-full transition-colors ${
-              playing ? "cutwise-wave-bar bg-coral" : "bg-text-secondary/55"
-            }`}
-          />
-        ))}
-      </div>
+      {bars && bars.length > 0 ? (
+        <div
+          aria-hidden="true"
+          className="flex h-7 flex-1 items-center gap-[1.5px]"
+        >
+          {bars.slice(0, 16).map((amp, i) => (
+            <span
+              key={i}
+              style={{
+                height: `${Math.round(amp * 100)}%`,
+                animationDelay: `${(i % 6) * 90}ms`,
+              }}
+              className={`w-[2px] rounded-full transition-colors ${
+                playing ? "cutwise-wave-bar bg-coral" : "bg-text-secondary/55"
+              }`}
+            />
+          ))}
+        </div>
+      ) : (
+        <span className="font-mono text-[10px] text-text-muted">audio</span>
+      )}
     </div>
   );
 }
@@ -209,11 +213,7 @@ function RowThumbnail({
   if (row.kind === "audio") {
     return (
       <AudioWaveformPreview
-        bars={
-          row.waveformBars ?? [
-            0.3, 0.6, 0.9, 0.5, 0.7, 0.4, 0.8, 0.6, 0.4, 0.7, 0.5, 0.3, 0.6, 0.8, 0.5, 0.3,
-          ]
-        }
+        bars={row.waveformBars}
         playing={playingAudioId === row.id}
         onTogglePlay={() => onToggleAudio(row)}
       />
@@ -345,13 +345,13 @@ export function UploadPanel({
           if (stopped) return;
 
           if (st.status === "completed") {
-            updateRow(rowId, {
+            updateRow(rowId, (prev) => ({
+              ...prev,
               state: "completed",
               backendStatus: st.status,
               neuralStatus: st.neural_status ?? "unavailable",
-              loaded: 100,
-              total: 100,
-            });
+              loaded: prev.total,
+            }));
             onJobCompleted?.();
             if (kind === "video" || kind === "image") {
               navTimerRef.current = window.setTimeout(() => {

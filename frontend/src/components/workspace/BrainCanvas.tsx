@@ -671,6 +671,30 @@ export interface BrainCanvasProps {
   onContextLost: () => void;
 }
 
+function CanvasLifecycle({
+  onContextLost,
+}: {
+  onContextLost: () => void;
+}) {
+  const { gl } = useThree();
+  useEffect(() => {
+    const domEl = gl.domElement;
+    if (gl.getContext().isContextLost()) {
+      onContextLost();
+    }
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      onContextLost();
+    };
+    domEl.addEventListener("webglcontextlost", onLost, false);
+    return () => {
+      domEl.removeEventListener("webglcontextlost", onLost, false);
+      gl.dispose();
+    };
+  }, [gl, onContextLost]);
+  return null;
+}
+
 export default function BrainCanvas({
   pialMesh,
   inflatedMesh,
@@ -689,22 +713,6 @@ export default function BrainCanvas({
   onUserInteract,
   onContextLost,
 }: BrainCanvasProps) {
-  const handleCanvasCreated = useCallback(
-    ({ gl }: { gl: THREE.WebGLRenderer }) => {
-      const domEl = gl.domElement;
-      if (gl.getContext().isContextLost()) {
-        onContextLost();
-        return;
-      }
-      const onLost = (event: Event) => {
-        event.preventDefault();
-        onContextLost();
-      };
-      domEl.addEventListener("webglcontextlost", onLost, false);
-    },
-    [onContextLost]
-  );
-
   return (
     <Canvas
       frameloop="demand"
@@ -720,8 +728,8 @@ export default function BrainCanvas({
         far: 2000,
         position: getViewPosition("left", "pial"),
       }}
-      onCreated={handleCanvasCreated}
     >
+      <CanvasLifecycle onContextLost={onContextLost} />
       {/* 3-point soft studio rig for sculptural gyri/sulci on porcelain cortex */}
       <ambientLight intensity={0.26} color="#fffdf9" />
       <hemisphereLight args={["#ffffff", "#8b8696", 0.52]} />

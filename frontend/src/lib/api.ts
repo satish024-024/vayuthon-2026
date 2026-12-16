@@ -142,7 +142,6 @@ export function videoUrl(jobId: string): string {
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/video`;
 }
 
-export function keyframeUrl(jobId: string, keyframePath: string): string {
-  const clean = keyframePath.replace(/^\/+/, "");
-  return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/${clean}`;
+export function keyframeUrl(jobId: string, shotId: string): string {
+  return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/shots/${encodeURIComponent(shotId)}/keyframe`;
 }

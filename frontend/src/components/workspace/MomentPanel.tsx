@@ -74,7 +74,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
     <div className="flex flex-col gap-2">
       <Keyframe
         key={shot.id}
-        src={keyframeUrl(jobId, shot.keyframe)}
+        src={keyframeUrl(jobId, shot.id)}
         alt={`Keyframe for ${shot.id}`}
       />
       <dl className="flex flex-col">

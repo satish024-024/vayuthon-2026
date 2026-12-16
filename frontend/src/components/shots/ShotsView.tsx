@@ -183,7 +183,7 @@ export function ShotsView() {
                   <td className="px-3 py-2 align-middle">
                     <Link href={href} className="block w-28">
                       <img
-                        src={keyframeUrl(jobId, shot.keyframe)}
+                        src={keyframeUrl(jobId, shot.id)}
                         alt={`Shot ${shot.index} keyframe`}
                         loading="lazy"
                         className="aspect-video w-28 rounded-[var(--radius)] border border-border bg-surface-2 object-cover"
@@ -256,7 +256,7 @@ export function ShotsView() {
               >
                 <div className="flex items-start gap-3">
                   <img
-                    src={keyframeUrl(jobId, shot.keyframe)}
+                    src={keyframeUrl(jobId, shot.id)}
                     alt={`Shot ${shot.index} keyframe`}
                     loading="lazy"
                     className="aspect-video w-24 shrink-0 rounded-[var(--radius)] border border-border bg-surface-2 object-cover"

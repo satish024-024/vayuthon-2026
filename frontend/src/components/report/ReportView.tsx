@@ -437,7 +437,7 @@ export function ReportView() {
             "Offset handling is not recorded in analysis.json."}
         </ScienceNote>
         <ScienceNote>{COPY.vertexOrderAssumption}</ScienceNote>
-        <NotAvailable reason="Timing-rule wording is not yet in lib/copy.ts (missing key: timingRules)." />
+        <ScienceNote>{COPY.timingRules}</ScienceNote>
       </Section>
 
       <Section id="limitations" title="Limitations">
@@ -459,7 +459,7 @@ export function ReportView() {
           <Stat label="Licence" value={neural.licence} />
         </dl>
         <ScienceNote>{COPY.licenceLine}</ScienceNote>
-        <NotAvailable reason="Non-commercial use statement is not yet in lib/copy.ts (missing key: licenceNonCommercial)." />
+        <ScienceNote>{COPY.licenceNonCommercial}</ScienceNote>
       </Section>
     </div>
   );

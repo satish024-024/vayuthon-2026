@@ -1,0 +1,87 @@
+/*
+ * Print styles for the report page. Screen styles are untouched.
+ * Light theme is set explicitly for print. Colours are not inverted.
+ */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  :root {
+    --bg: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #f4f5f5;
+    --border: #b8bec3;
+    --text: #111316;
+    --text-muted: #4a5056;
+    --accent: #9a5d00;
+    --accent-dim: #f3e3c4;
+    --neg: #2e5674;
+    --danger: #a13d2e;
+    --ok: #2f6b3f;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #111316 !important;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  /* Hide the job shell nav and badge row, which sit outside ReportView. */
+  body:has(.report-root) header {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .report-root {
+    background-color: #ffffff;
+  }
+
+  /* Timestamp buttons inside cards stay readable as plain text. */
+  .report-root button:not(.no-print) {
+    background: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    color: inherit !important;
+    font: inherit !important;
+    text-decoration: underline;
+  }
+
+  .report-root .report-card,
+  .report-root table,
+  .report-root tr,
+  .report-root figure,
+  .report-root article,
+  .report-root pre {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-root h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .report-root img,
+  .report-root svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .report-root img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .report-root a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

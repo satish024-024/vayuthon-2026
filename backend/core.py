@@ -312,7 +312,7 @@ def convert_image_to_video(src_image: Path, dst_video: Path, duration_s: float =
     cmd = [
         "ffmpeg", "-y", "-loop", "1", "-i", str(src_image),
         "-t", str(duration_s), "-r", "24",
-        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+        "-vf", "scale=trunc((iw+1)/2)*2:trunc((ih+1)/2)*2,format=yuv420p",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
         str(dst_video),
     ]
@@ -441,18 +441,22 @@ def create_job(filename: str, data: bytes) -> str:
     ext = Path(filename or "").suffix.lower() or ".mp4"
     job_id = uuid.uuid4().hex[:12]
     job_path = job_dir(job_id)
-    job_path.mkdir(parents=True, exist_ok=False)
-    if kind == "image":
-        (job_path / f"source_image{ext}").write_bytes(data)
-    elif kind == "audio":
-        (job_path / f"source_audio{ext}").write_bytes(data)
-    else:
-        (job_path / "source_video.mp4").write_bytes(data)
-    source_name = Path(filename).name if filename else None
-    save_analysis(
-        job_id,
-        new_analysis(job_id, stimulus_kind=kind, source_filename=source_name),
-    )
+    try:
+        job_path.mkdir(parents=True, exist_ok=False)
+        if kind == "image":
+            (job_path / f"source_image{ext}").write_bytes(data)
+        elif kind == "audio":
+            (job_path / f"source_audio{ext}").write_bytes(data)
+        else:
+            (job_path / "source_video.mp4").write_bytes(data)
+        source_name = Path(filename).name if filename else None
+        save_analysis(
+            job_id,
+            new_analysis(job_id, stimulus_kind=kind, source_filename=source_name),
+        )
+    except Exception:
+        shutil.rmtree(job_path, ignore_errors=True)
+        raise
     thread = threading.Thread(target=run_pipeline, args=(job_id,), daemon=True)
     thread.start()
     return job_id
@@ -832,6 +836,14 @@ def generate_recommendations(job_id: str) -> dict:
         raise KeyError(job_id)
 
     existing = load_recommendations(job_id)
+    if (analysis.get("stimulus") or {}).get("kind") == "audio":
+        return {
+            "job_id": job_id,
+            "status": "failed",
+            "http_status": 422,
+            "error": "Editing experiments require a video timeline; audio-only uploads contain zero visual shots.",
+            "recommendations": existing,
+        }
     duration = float(analysis.get("video", {}).get("duration_s") or 0.0)
     if analysis.get("status") != "completed" or duration <= 0:
         return {

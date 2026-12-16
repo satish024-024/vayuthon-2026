@@ -42,9 +42,30 @@ def list_jobs():
 
 @app.post("/jobs", status_code=202)
 async def create_job(video: UploadFile = File(...)):
-    data = await video.read()
+    filename = video.filename or ""
+    ext = core.Path(filename).suffix.lower()
+    if ext not in core.ALLOWED_EXTS:
+        raise HTTPException(
+            422,
+            f"unsupported extension '{ext}'; allowed: {sorted(core.ALLOWED_EXTS)}",
+        )
+    chunks: list[bytes] = []
+    total = 0
+    chunk_size = 1024 * 1024
+    while True:
+        chunk = await video.read(chunk_size)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > core.MAX_SIZE_BYTES:
+            raise HTTPException(
+                413,
+                f"file too large: exceeds limit {core.MAX_SIZE_BYTES} bytes",
+            )
+        chunks.append(chunk)
+    data = b"".join(chunks)
     try:
-        job_id = core.create_job(video.filename or "", data)
+        job_id = core.create_job(filename, data)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     analysis = core.load_analysis(job_id) or {}

@@ -212,3 +212,89 @@ def test_parse_breakdown_maps_labels(tmp_path):
     assert shots[0]["source"] == "rea-video"
     assert shots[0]["keyframe"] is None  # no frames dir in tmp
     assert shots[1]["production_label"] is None
+
+
+# ---------------------------------------------------------------- backend hardening
+def test_odd_image_conversion_scales_to_even_dimensions(tmp_path):
+    import subprocess
+    png_path = tmp_path / "odd.png"
+    mp4_path = tmp_path / "odd.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=white:s=63x65:d=0.1", "-frames:v", "1", str(png_path)],
+        check=True, capture_output=True,
+    )
+    core.convert_image_to_video(png_path, mp4_path, duration_s=1.0)
+    vmeta = core.probe_video(mp4_path)
+    assert vmeta["width"] == 64 and vmeta["height"] == 66
+
+
+def test_http_upload_limits_no_orphans_corrupt_audio_and_concurrency(tmp_path, monkeypatch):
+    import subprocess
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from fastapi.testclient import TestClient
+    from backend.app import app
+
+    monkeypatch.setattr(core, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(core, "MAX_SIZE_BYTES", 64 * 1024)
+    monkeypatch.setattr(core, "REA_VIDEO_BIN", str(tmp_path / "missing-rea-video"))
+
+    client = TestClient(app)
+
+    # Unsupported ext -> 422, empty -> 422, oversize -> 413, and zero orphan dirs created
+    assert client.post("/jobs", files={"video": ("bad.txt", b"hello")}).status_code == 422
+    assert client.post("/jobs", files={"video": ("empty.mp4", b"")}).status_code == 422
+    assert client.post("/jobs", files={"video": ("huge.mp4", b"x" * (65 * 1024))}).status_code == 413
+    assert not (tmp_path / "jobs").exists() or list((tmp_path / "jobs").iterdir()) == []
+
+    # Corrupt/truncated mp4 transitions honestly to failed with stage_errors
+    r_bad = client.post("/jobs", files={"video": ("corrupt.mp4", b"not-an-mp4-container")})
+    assert r_bad.status_code == 202
+    bad_id = r_bad.json()["job_id"]
+    deadline = time.time() + 10.0
+    while time.time() < deadline:
+        st = client.get(f"/jobs/{bad_id}").json()
+        if st["status"] in ("completed", "failed"):
+            break
+        time.sleep(0.05)
+    assert st["status"] == "failed"
+    assert len(st["stage_errors"]) >= 1
+
+    # Concurrent valid uploads (audio + mp4) + audio serve + audio generate 422 + persistence
+    wav_path = tmp_path / "clip.wav"
+    mp4_path = tmp_path / "clip.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.4", str(wav_path)],
+        check=True, capture_output=True,
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "testsrc=size=128x72:rate=12:duration=1.2",
+         "-pix_fmt", "yuv420p", str(mp4_path)],
+        check=True, capture_output=True,
+    )
+    wav_bytes = wav_path.read_bytes()
+    mp4_bytes = mp4_path.read_bytes()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(client.post, "/jobs", files={"video": ("clip.wav", wav_bytes)})
+        f2 = pool.submit(client.post, "/jobs", files={"video": ("clip.mp4", mp4_bytes)})
+        ra, rv = f1.result(), f2.result()
+    assert ra.status_code == 202 and rv.status_code == 202
+    aid, vid = ra.json()["job_id"], rv.json()["job_id"]
+
+    deadline = time.time() + 15.0
+    while time.time() < deadline:
+        sa = client.get(f"/jobs/{aid}").json()
+        sv = client.get(f"/jobs/{vid}").json()
+        if sa["status"] == "completed" and sv["status"] == "completed":
+            break
+        time.sleep(0.1)
+    assert sa["status"] == "completed" and sa["neural_status"] == "unavailable"
+    assert sv["status"] == "completed" and sv["shots"] >= 1
+    assert client.get(f"/jobs/{aid}/audio").status_code == 200
+    assert client.post(f"/jobs/{aid}/recommendations/generate").status_code == 422
+
+    # Fresh read / restart persistence check
+    persisted = core.load_analysis(vid)
+    assert persisted is not None and persisted["status"] == "completed"
+    assert any(j["job_id"] == vid for j in core.list_jobs())

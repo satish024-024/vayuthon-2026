@@ -8,6 +8,9 @@ Practical stage guide for running CUTWISE locally on the demo laptop, seeding th
 
 - **OS / Tools**: Linux/macOS, `ffmpeg` + `ffprobe` on `PATH`, Python 3.12 (`backend/.venv`), Node 20+ (`frontend/node_modules`).
 - **`rea-video` binary**: Expected at `~/workspace/rea-venv/bin/rea-video` (override via `REA_VIDEO_BIN`). If missing on the demo laptop, the backend automatically falls back to `ffmpeg-fallback` scene detection and labels `shots[].source` accordingly.
+- **Optional live TRIBE v2 endpoint (`TRIBE_API_URL`)**:
+  - Export `TRIBE_API_URL` (plus optional `TRIBE_API_TIMEOUT_S`, default `120`) in the backend shell to automatically run TRIBE v2 inference after shot segmentation on uploaded videos/stills (`POST` multipart `job_id` + `video`, expecting HTTP `200` JSON `{"predictions_npz_b64", "segments", "inference_metadata"}`; see `docs/TRIBE_PROOF.md`).
+  - If unset or unreachable, the analyzing screen marks **Predicting fMRI response (unavailable)** honestly and opens the workspace with shots/video intact.
 - **Secrets (`GEMINI_API_KEY` env only)**:
   - Export `GEMINI_API_KEY` **only in the backend shell environment**.
   - **Never** commit `.env` files, API keys, or `HF_TOKEN` to git.

@@ -36,3 +36,8 @@
 - Sonnet: architecture/review only, small chunks. Opus: only if Sonnet fails a hard problem, Satish informed.
 - Haiku: bounded code tasks only. agy flash/low default; pro/high only brain-viz-class hard tasks.
 - Prefer agy/OpenCode-free over Kiro when quality equal. Every Kiro call must justify itself.
+
+## Codex (added 16 Dec 11:16 IST)
+- ChatGPT Business workspace "Genz creatiors" (prakashkadali3723), onboarding Engineering done. Models: GPT-6.3 Astra, 6.2 Sol, 6.1 Terra, GPT-6 Luna, 5.3/5.2-Codex, 5.5 Pro.
+- Muse logged in on VM (device auth). Non-interactive: `codex exec --sandbox workspace-write "..." </dev/null` (stdin redirect mandatory or hangs).
+- Role: independent reviewer + second builder. Workspace usage shared with team - bounded tasks, no waste.

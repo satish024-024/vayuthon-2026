@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { listJobs, ApiError } from "@/lib/api";
 import { COPY } from "@/lib/copy";
 import type { JobListItem } from "@/lib/types";
 import { JobList } from "@/components/home/JobList";
+import {
+  UploadHeroHeader,
+  UploadHonestyFooter,
+} from "@/components/home/UploadHero";
 import { UploadPanel } from "@/components/home/UploadPanel";
-import { MagneticLink } from "@/components/shared/MagneticLink";
 
 export default function HomePage() {
   const [jobs, setJobs] = useState<JobListItem[]>([]);
@@ -43,90 +47,84 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-bg text-text">
-      <div className="mx-auto flex max-w-5xl flex-col gap-9 px-4 py-7 sm:px-8 sm:py-10">
-        <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--hairline)] pb-4">
+      <div className="mx-auto flex max-w-[1160px] flex-col gap-8 px-4 py-5 sm:px-8 sm:py-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-coral"
+              className="h-2.5 w-2.5 rounded-full bg-coral"
             />
-            <span className="text-[13px] font-semibold tracking-[0.16em] text-text">
+            <span className="text-[13px] font-semibold tracking-[0.2em] text-text">
               CUTWISE
             </span>
           </div>
-          <span className="text-[12px] text-text-secondary">
-            {COPY.licenceLine}
-          </span>
+
+          {sampleJob ? (
+            <Link
+              href={`/jobs/${encodeURIComponent(sampleJob.job_id)}`}
+              className="ui-press inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-surface-1 px-4 py-1.5 text-[13px] font-medium text-text transition-colors hover:border-text/50 sm:px-5 sm:py-2 sm:text-[13.5px]"
+            >
+              <span>Open sample workspace</span>
+              <span aria-hidden="true" className="text-coral">
+                →
+              </span>
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-[var(--hairline)] bg-surface-2/60 px-4 py-1.5 text-[13px] font-medium text-text-muted sm:px-5 sm:py-2 sm:text-[13.5px]"
+            >
+              <span>Open sample workspace</span>
+              <span aria-hidden="true">→</span>
+            </span>
+          )}
         </header>
 
-        <section aria-labelledby="hero-heading" className="flex flex-col gap-3">
-          <h1
-            id="hero-heading"
-            className="type-display max-w-3xl text-text"
-          >
-            Upload a stimulus for shot &amp; cortical analysis
-          </h1>
-          <p className="max-w-2xl text-[15px] leading-[1.6] text-text-secondary">
-            Pair <span className="font-medium text-text">rea-video</span> shot
-            structure with{" "}
-            <span className="font-medium text-text">TRIBE v2</span> predicted
-            fMRI responses on the fsaverage5 surface, then explore timestamped
-            editing experiments.
-          </p>
-        </section>
+        <main className="flex flex-col gap-7 sm:gap-8">
+          <UploadHeroHeader />
 
-        <main className="flex flex-col gap-10">
           <UploadPanel onJobCompleted={() => void loadJobs()} />
 
+          <UploadHonestyFooter />
+
+          {/* Below-the-fold recent jobs and precomputed sample as clean hairline rows */}
           <section
-            aria-label="Precomputed sample and recent jobs"
-            className="flex flex-col gap-8 border-t border-[var(--hairline)] pt-8"
+            aria-label="Recent jobs and precomputed sample"
+            className="mt-6 flex flex-col gap-6 border-t border-[var(--hairline)] pt-8"
           >
-            <div className="flex flex-col justify-between gap-4 border-b border-[var(--hairline)] pb-7 sm:flex-row sm:items-center">
-              <div className="flex flex-col gap-1">
-                <div className="flex flex-wrap items-baseline gap-2.5">
-                  <span className="text-[14px] font-semibold text-text">
-                    Precomputed sample
-                  </span>
-                  {sampleJob ? (
+            {sampleJob ? (
+              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--hairline)] pb-5">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-[14px] font-semibold text-text">
+                      Precomputed sample
+                    </span>
                     <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
                       {sampleJob.job_id}
                     </span>
-                  ) : null}
+                  </div>
+                  <p className="text-[13px] text-text-secondary">
+                    {sampleJob.duration_s.toFixed(1)} s video · {sampleJob.shots}{" "}
+                    shots · TRIBE v2 cortical predictions imported.
+                  </p>
                 </div>
-                <p className="text-[13px] text-text-secondary">
-                  {sampleJob
-                    ? `${sampleJob.duration_s.toFixed(1)} s video · ${sampleJob.shots} shots · TRIBE v2 cortical predictions imported.`
-                    : loading
-                      ? "Checking backend for precomputed sample…"
-                      : "No precomputed sample available"}
-                </p>
-              </div>
 
-              {sampleJob ? (
-                <MagneticLink
+                <Link
                   href={`/jobs/${encodeURIComponent(sampleJob.job_id)}`}
-                  className="shrink-0 rounded-full bg-coral px-5 py-2.5 text-[13px] font-semibold text-surface-1 shadow-xs hover:bg-coral-hover"
+                  className="text-[13px] font-medium text-coral hover:text-coral-hover"
                 >
-                  Open sample workspace
-                </MagneticLink>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-full bg-surface-2 px-5 py-2.5 text-[13px] font-medium text-text-muted opacity-70"
-                >
-                  Open sample workspace
-                </button>
-              )}
-            </div>
+                  Open workspace →
+                </Link>
+              </div>
+            ) : null}
 
             <JobList jobs={jobs} loading={loading} error={error} />
           </section>
         </main>
 
-        <footer className="border-t border-[var(--hairline)] pt-5 text-[12.5px] leading-relaxed text-text-secondary">
-          {COPY.notLiveScan}
+        <footer className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-5 text-[12px] text-text-muted">
+          <span>{COPY.licenceLine}</span>
+          <span>{COPY.notLiveScan}</span>
         </footer>
       </div>
     </div>

@@ -61,6 +61,7 @@
   --radius-lg: var(--radius-card);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-script: var(--font-caveat), "Segoe Script", cursive;
 }
 
 * {

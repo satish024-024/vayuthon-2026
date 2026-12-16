@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -13,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { API_BASE, ApiError, getJobStatus } from "@/lib/api";
 import {
   ALL_STIMULUS_EXTENSIONS,
-  STIMULUS_LANES,
   decodeAudioWaveformBars,
   extractVideoFirstFrame,
   formatBytes,
@@ -21,6 +21,11 @@ import {
   validateStimulusFile,
 } from "@/lib/stimulus";
 import type { JobStatus, StimulusKind } from "@/lib/types";
+import {
+  UploadIllustration,
+  UploadProcessingRail,
+  type RailStageInfo,
+} from "./UploadHero";
 
 type QueueState =
   | "queued"
@@ -46,8 +51,6 @@ interface QueueRow {
   jobId: string | null;
   error: string | null;
 }
-
-const RAIL_STAGES = ["Upload", "Shots", "Neural", "Experiments"] as const;
 
 function parseXhrError(xhr: XMLHttpRequest): string {
   const text = xhr.responseText;
@@ -213,7 +216,11 @@ function RowThumbnail({
   if (row.kind === "audio") {
     return (
       <AudioWaveformPreview
-        bars={row.waveformBars ?? [0.3, 0.6, 0.9, 0.5, 0.7, 0.4, 0.8, 0.6, 0.4, 0.7, 0.5, 0.3, 0.6, 0.8, 0.5, 0.3]}
+        bars={
+          row.waveformBars ?? [
+            0.3, 0.6, 0.9, 0.5, 0.7, 0.4, 0.8, 0.6, 0.4, 0.7, 0.5, 0.3, 0.6, 0.8, 0.5, 0.3,
+          ]
+        }
         playing={playingAudioId === row.id}
         onTogglePlay={() => onToggleAudio(row)}
       />
@@ -222,7 +229,7 @@ function RowThumbnail({
 
   if (row.previewUrl) {
     return (
-      // Blob preview URL generated locally from dropped video canvas frame or image file
+      // Local blob preview URL rendered from dropped video frame canvas or image file
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={row.previewUrl}
@@ -242,179 +249,93 @@ function RowThumbnail({
   );
 }
 
-function laneLabel(row: QueueRow): string {
+function laneSummary(row: QueueRow): string {
   if (row.kind === "image") return "converted still stimulus (ffmpeg 2s silent mp4)";
   if (row.kind === "audio") return "audio-only · waveform preview · neural unavailable";
   if (row.kind === "video") return "video · full shot + neural import path";
   return "unsupported stimulus";
 }
 
-function ProcessingStagesRail({ activeRow }: { activeRow: QueueRow | null }) {
-  const kind = activeRow?.kind ?? null;
-  const state = activeRow?.state ?? null;
-  const backendStatus = activeRow?.backendStatus ?? null;
-  const neuralStatus = activeRow?.neuralStatus ?? null;
-
-  function stageState(stageIdx: number): {
-    status: "done" | "active" | "unavailable" | "idle";
-    note: string;
-  } {
-    if (!activeRow) {
-      if (stageIdx === 0) return { status: "idle", note: "Video / Audio / Image" };
-      if (stageIdx === 1) return { status: "idle", note: "rea-video boundaries" };
-      if (stageIdx === 2) return { status: "idle", note: "TRIBE v2 fsaverage5" };
-      return { status: "idle", note: "Workspace /jobs/[id]" };
-    }
-
-    if (stageIdx === 0) {
-      if (state === "uploading") {
-        const pct =
-          activeRow.total > 0
-            ? Math.round((activeRow.loaded / activeRow.total) * 100)
-            : 0;
-        return { status: "active", note: `Sending ${pct}%` };
-      }
-      if (state === "failed" && !activeRow.jobId) {
-        return { status: "unavailable", note: "Upload error" };
-      }
-      return {
-        status: "done",
-        note: kind === "image" ? "Converted still ready" : "Received",
-      };
-    }
-
-    if (stageIdx === 1) {
-      if (kind === "audio") {
-        return { status: "unavailable", note: "Audio-only (no cuts)" };
-      }
-      if (state === "uploading" || state === "queued") {
-        return { status: "idle", note: "Queued" };
-      }
-      if (state === "completed") {
-        return {
-          status: "done",
-          note: kind === "image" ? "Converted still pass" : "Shots mapped",
-        };
-      }
-      if (state === "failed") {
-        return { status: "unavailable", note: "Stopped" };
-      }
-      return {
-        status: "active",
-        note:
-          backendStatus === "validating"
-            ? kind === "image"
-              ? "ffmpeg converting still"
-              : "Validating streams"
-            : backendStatus === "analysing_shots"
-              ? "Detecting shot cuts"
-              : "Preparing media",
-      };
-    }
-
-    if (stageIdx === 2) {
-      if (kind === "audio") {
-        return {
-          status: "unavailable",
-          note: "Unavailable for audio-only",
-        };
-      }
-      if (neuralStatus === "completed") {
-        return { status: "done", note: "TRIBE v2 imported" };
-      }
-      if (state === "completed") {
-        return { status: "idle", note: "Import pending in Colab" };
-      }
-      return { status: "idle", note: "Separate Colab step" };
-    }
-
-    if (kind === "audio" && state === "completed") {
-      return { status: "unavailable", note: "Needs video track" };
-    }
-    if (state === "completed" && activeRow.jobId) {
-      return { status: "done", note: "Workspace ready" };
-    }
-    return { status: "idle", note: "Opens /jobs/[id]" };
+function deriveRailStages(activeRow: QueueRow | null): {
+  stages: RailStageInfo[];
+  note?: string;
+} {
+  if (!activeRow) {
+    return {
+      stages: [
+        { label: "Upload", status: "active" },
+        { label: "Shots", status: "pending" },
+        { label: "Neural", status: "pending" },
+        { label: "Experiments", status: "pending" },
+      ],
+    };
   }
 
-  const isRunning =
-    activeRow !== null &&
-    (activeRow.state === "uploading" || activeRow.state === "processing");
+  const { kind, state, backendStatus, neuralStatus } = activeRow;
 
-  return (
-    <section
-      aria-label="Processing stages rail"
-      className="flex flex-col gap-3 border-t border-[var(--hairline)] pt-5"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="type-micro text-text-muted">Processing rail</span>
-        <span className="text-[12px] text-text-secondary">
-          {activeRow
-            ? activeRow.kind === "audio"
-              ? "Audio-only preview · neural predictions marked unavailable"
-              : activeRow.kind === "image"
-                ? "Image converted server-side via ffmpeg to a 2s silent still stimulus"
-                : "Upload -> Shots -> Neural import path -> Workspace"
-            : "Upload -> Shots -> Neural -> Experiments"}
-        </span>
-      </div>
+  const uploadStage: RailStageInfo =
+    state === "uploading"
+      ? {
+          label: "Upload",
+          status: "active",
+          note:
+            activeRow.total > 0
+              ? `${Math.round((activeRow.loaded / activeRow.total) * 100)}%`
+              : undefined,
+        }
+      : state === "failed" && !activeRow.jobId
+        ? { label: "Upload", status: "unavailable", note: "Failed" }
+        : { label: "Upload", status: "done" };
 
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="hidden sm:block absolute top-[9px] right-4 left-4 h-px bg-[var(--hairline)] overflow-hidden"
-        >
-          {isRunning ? <div className="cutwise-rail-pulse h-full w-24" /> : null}
-        </div>
+  let shotsStage: RailStageInfo;
+  if (kind === "audio") {
+    shotsStage = { label: "Shots", status: "unavailable", note: "No cuts" };
+  } else if (state === "uploading" || state === "queued") {
+    shotsStage = { label: "Shots", status: "pending" };
+  } else if (state === "completed") {
+    shotsStage = { label: "Shots", status: "done" };
+  } else if (state === "failed") {
+    shotsStage = { label: "Shots", status: "unavailable", note: "Stopped" };
+  } else {
+    shotsStage = {
+      label: "Shots",
+      status: "active",
+      note:
+        backendStatus === "validating"
+          ? kind === "image"
+            ? "ffmpeg still"
+            : "Validating"
+          : backendStatus === "analysing_shots"
+            ? "Detecting"
+            : "Preparing",
+    };
+  }
 
-        <ol className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-          {RAIL_STAGES.map((label, idx) => {
-            const info = stageState(idx);
-            const dotClass =
-              info.status === "done"
-                ? "bg-ok"
-                : info.status === "active"
-                  ? "bg-coral cutwise-dot-pulse"
-                  : info.status === "unavailable"
-                    ? "bg-amber"
-                    : "bg-[var(--border)]";
-            const labelClass =
-              info.status === "active" || info.status === "done"
-                ? "text-text font-semibold"
-                : info.status === "unavailable"
-                  ? "text-text-secondary font-medium"
-                  : "text-text-muted";
+  const neuralStage: RailStageInfo =
+    kind === "audio"
+      ? { label: "Neural", status: "unavailable", note: "Audio-only" }
+      : neuralStatus === "completed"
+        ? { label: "Neural", status: "done" }
+        : { label: "Neural", status: "pending" };
 
-            return (
-              <li
-                key={label}
-                className="relative flex flex-col gap-1 pt-0.5"
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={`relative z-10 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-bg ${dotClass}`}
-                  />
-                  <span className={`text-[13px] ${labelClass}`}>{label}</span>
-                  {idx < RAIL_STAGES.length - 1 ? (
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline text-[11px] text-text-muted/60"
-                    >
-                      →
-                    </span>
-                  ) : null}
-                </div>
-                <span className="pl-[18px] text-[11.5px] leading-snug text-text-secondary">
-                  {info.note}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
-  );
+  const expStage: RailStageInfo =
+    kind === "audio" && state === "completed"
+      ? { label: "Experiments", status: "unavailable", note: "Needs video" }
+      : state === "completed" && activeRow.jobId
+        ? { label: "Experiments", status: "done" }
+        : { label: "Experiments", status: "pending" };
+
+  const note =
+    kind === "audio"
+      ? "Audio accepted with waveform preview; neural predictions unavailable until paired with video."
+      : kind === "image"
+        ? "Still image converted server-side via ffmpeg to a 2s silent video stimulus."
+        : undefined;
+
+  return {
+    stages: [uploadStage, shotsStage, neuralStage, expStage],
+    note,
+  };
 }
 
 export function UploadPanel({
@@ -431,7 +352,6 @@ export function UploadPanel({
 
   const [dragging, setDragging] = useState(false);
   const [dragCount, setDragCount] = useState(1);
-  const [dropPulseCount, setDropPulseCount] = useState(0);
   const [queue, setQueue] = useState<QueueRow[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
@@ -642,7 +562,6 @@ export function UploadPanel({
 
   function onInputChange(e: ChangeEvent<HTMLInputElement>) {
     if (e.target.files && e.target.files.length > 0) {
-      setDropPulseCount((n) => n + 1);
       enqueueFiles(e.target.files);
     }
     e.target.value = "";
@@ -686,7 +605,6 @@ export function UploadPanel({
     e.preventDefault();
     dragDepthRef.current = 0;
     setDragging(false);
-    setDropPulseCount((n) => n + 1);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       enqueueFiles(e.dataTransfer.files);
     }
@@ -722,38 +640,15 @@ export function UploadPanel({
     }
   }
 
-  const activeRow =
-    queue.find((r) => r.id === activeId) ?? queue[0] ?? null;
+  const activeRow = queue.find((r) => r.id === activeId) ?? queue[0] ?? null;
+  const isRunning =
+    activeRow !== null &&
+    (activeRow.state === "uploading" || activeRow.state === "processing");
+  const rail = useMemo(() => deriveRailStages(activeRow), [activeRow]);
 
   return (
-    <section aria-labelledby="upload-heading" className="flex flex-col gap-5">
+    <section aria-labelledby="upload-heading" className="flex flex-col gap-7">
       <style>{`
-        @keyframes cutwiseSynapseInward {
-          0% {
-            stroke-dashoffset: 36;
-          }
-          100% {
-            stroke-dashoffset: 0;
-          }
-        }
-        @keyframes cutwiseDropSpike {
-          0% {
-            stroke-dashoffset: 960;
-            opacity: 0.95;
-          }
-          100% {
-            stroke-dashoffset: 0;
-            opacity: 0;
-          }
-        }
-        @keyframes cutwiseFilmTicker {
-          0% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(-48px);
-          }
-        }
         @keyframes cutwiseRowEnter {
           from {
             opacity: 0;
@@ -765,65 +660,12 @@ export function UploadPanel({
           }
         }
         @keyframes cutwiseCheckDraw {
-          from {
-            stroke-dashoffset: 18;
-          }
-          to {
-            stroke-dashoffset: 0;
-          }
-        }
-        @keyframes cutwiseRailPulse {
-          0% {
-            transform: translateX(-25%);
-            opacity: 0;
-          }
-          25% {
-            opacity: 0.95;
-          }
-          75% {
-            opacity: 0.95;
-          }
-          100% {
-            transform: translateX(480%);
-            opacity: 0;
-          }
+          from { stroke-dashoffset: 18; }
+          to { stroke-dashoffset: 0; }
         }
         @keyframes cutwiseWaveBar {
-          0%, 100% {
-            transform: scaleY(0.7);
-          }
-          50% {
-            transform: scaleY(1.15);
-          }
-        }
-        @keyframes cutwiseDotPulse {
-          0%, 100% {
-            box-shadow: 0 0 0 0 rgba(224, 72, 62, 0.36);
-          }
-          60% {
-            box-shadow: 0 0 0 5px rgba(224, 72, 62, 0);
-          }
-        }
-        .cutwise-synapse-path {
-          stroke-dasharray: 4 32;
-          animation: cutwiseSynapseInward 1.1s linear infinite;
-        }
-        .cutwise-drop-spike {
-          stroke-dasharray: 180 960;
-          animation: cutwiseDropSpike 850ms var(--ease-out) forwards;
-        }
-        .cutwise-film-ticker {
-          background-image: repeating-linear-gradient(
-            90deg,
-            transparent 0 10px,
-            var(--border) 10px 12px,
-            transparent 12px 24px
-          );
-          animation: cutwiseFilmTicker 3.6s linear infinite;
-        }
-        .group:hover .cutwise-film-ticker,
-        .group:focus-within .cutwise-film-ticker {
-          animation-play-state: paused;
+          0%, 100% { transform: scaleY(0.7); }
+          50% { transform: scaleY(1.15); }
         }
         .cutwise-row-enter {
           animation: cutwiseRowEnter 220ms var(--ease-out) both;
@@ -833,208 +675,165 @@ export function UploadPanel({
           stroke-dashoffset: 0;
           animation: cutwiseCheckDraw 240ms var(--ease-out) both;
         }
-        .cutwise-rail-pulse {
-          background: linear-gradient(90deg, transparent, var(--coral), transparent);
-          animation: cutwiseRailPulse 1.7s ease-in-out infinite;
-        }
         .cutwise-wave-bar {
           transform-origin: center;
           animation: cutwiseWaveBar 650ms ease-in-out infinite;
         }
-        .cutwise-dot-pulse {
-          animation: cutwiseDotPulse 1.4s ease-out infinite;
-        }
         @media (prefers-reduced-motion: reduce) {
-          .cutwise-synapse-path,
-          .cutwise-drop-spike,
-          .cutwise-film-ticker,
           .cutwise-row-enter,
           .cutwise-upload-check,
-          .cutwise-rail-pulse,
-          .cutwise-wave-bar,
-          .cutwise-dot-pulse {
+          .cutwise-wave-bar {
             animation: none !important;
           }
         }
       `}</style>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="upload-heading" className="type-title text-text">
-          Stimulus dropzone
-        </h2>
-        <span className="font-mono text-[12px] tabular-nums text-text-muted">
-          Video / Audio / Image · max 200 MB · up to 300 s
-        </span>
-      </div>
+      <h2 id="upload-heading" className="sr-only">
+        Upload stimulus
+      </h2>
 
-      <label
-        htmlFor="stimulus-file-input"
-        data-dragging={dragging ? "true" : "false"}
-        onDragEnter={onDragEnter}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-        className={`group relative block cursor-pointer overflow-hidden rounded-[18px] border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neg motion-reduce:transform-none ${
-          dragging
-            ? "-translate-y-0.5 border-coral bg-surface-2 shadow-[0_0_0_4px_var(--accent-ring)]"
-            : "border-dashed border-[var(--border)] bg-surface-1 hover:border-text/45"
-        }`}
-      >
-        <input
-          id="stimulus-file-input"
-          type="file"
-          multiple
-          accept={ALL_STIMULUS_EXTENSIONS.join(",")}
-          onChange={onInputChange}
-          className="sr-only"
-        />
+      {/* Mockup 2-column stage: Left floating media illustration, Right dashed dropzone */}
+      <div className="mx-auto grid w-full max-w-[1060px] grid-cols-1 items-center gap-7 lg:grid-cols-[0.94fr_1.06fr] lg:gap-10">
+        <div className="w-full">
+          <UploadIllustration active={dragging || isRunning} />
+        </div>
 
-        {/* Cortical trace + synapse hairline convergence layer */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 800 200"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[190px] w-full"
+        <label
+          htmlFor="stimulus-file-input"
+          data-dragging={dragging ? "true" : "false"}
+          onDragEnter={onDragEnter}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+          className={`group relative flex min-h-[296px] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] border-[1.5px] px-5 py-8 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neg motion-reduce:transform-none sm:px-8 ${
+            dragging
+              ? "-translate-y-0.5 border-solid border-coral bg-surface-2 shadow-[0_0_0_4px_var(--accent-ring)]"
+              : "border-dashed border-[var(--border)] bg-surface-1/75 hover:border-text/45 hover:bg-surface-1"
+          }`}
         >
-          {/* Synapse paths from perimeter to center upload icon (400, 82) */}
-          <g
-            fill="none"
-            stroke="var(--hairline)"
-            strokeWidth="1"
-            opacity={dragging ? 0.95 : 0.45}
-          >
-            <path d="M 40 36 Q 210 42 400 82" />
-            <path d="M 760 36 Q 590 42 400 82" />
-            <path d="M 24 140 Q 200 112 400 82" />
-            <path d="M 776 140 Q 600 112 400 82" />
-          </g>
+          <input
+            id="stimulus-file-input"
+            type="file"
+            multiple
+            accept={ALL_STIMULUS_EXTENSIONS.join(",")}
+            onChange={onInputChange}
+            className="sr-only"
+          />
 
-          {dragging ? (
-            <g fill="none" stroke="var(--coral)" strokeWidth="1.6" strokeLinecap="round">
-              <path d="M 40 36 Q 210 42 400 82" className="cutwise-synapse-path" />
-              <path d="M 760 36 Q 590 42 400 82" className="cutwise-synapse-path" />
-              <path d="M 24 140 Q 200 112 400 82" className="cutwise-synapse-path" />
-              <path d="M 776 140 Q 600 112 400 82" className="cutwise-synapse-path" />
-            </g>
-          ) : null}
-
-          {/* Continuous fMRI-style cortical signal trace behind upload mark */}
-          <g
-            style={{
-              transformOrigin: "400px 92px",
-              transform: dragging ? "scaleY(1.42)" : "scaleY(0.75)",
-              transition: "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          >
-            <path
-              d="M 0 92 L 110 92 L 130 84 L 146 102 L 164 68 L 182 114 L 200 88 L 220 92 L 295 92 L 315 80 L 332 106 L 350 62 L 370 120 L 388 86 L 410 92 L 490 92 L 512 78 L 530 108 L 548 64 L 566 116 L 585 88 L 605 92 L 690 92 L 710 83 L 726 101 L 742 74 L 760 108 L 778 90 L 800 92"
-              fill="none"
-              stroke={dragging ? "var(--coral)" : "var(--border)"}
-              strokeWidth={dragging ? 1.5 : 1}
-              opacity={dragging ? 0.55 : 0.45}
-            />
-            {dropPulseCount > 0 ? (
-              <path
-                key={dropPulseCount}
-                d="M 0 92 L 110 92 L 130 84 L 146 102 L 164 68 L 182 114 L 200 88 L 220 92 L 295 92 L 315 80 L 332 106 L 350 62 L 370 120 L 388 86 L 410 92 L 490 92 L 512 78 L 530 108 L 548 64 L 566 116 L 585 88 L 605 92 L 690 92 L 710 83 L 726 101 L 742 74 L 760 108 L 778 90 L 800 92"
-                fill="none"
-                stroke="var(--coral)"
-                strokeWidth="2.2"
-                className="cutwise-drop-spike"
-              />
-            ) : null}
-          </g>
-        </svg>
-
-        {/* Primary drop & browse target */}
-        <div className="relative z-10 flex min-h-[190px] flex-col items-center justify-center gap-3 px-6 py-9 text-center">
           <span
             aria-hidden="true"
-            className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-200 ease-[var(--ease-spring)] motion-reduce:transform-none ${
+            className={`mb-4 flex h-14 w-14 items-center justify-center rounded-full transition-transform duration-200 ease-[var(--ease-spring)] motion-reduce:transform-none ${
               dragging
-                ? "-translate-y-1.5 scale-105 border-coral bg-coral text-surface-1"
-                : "border-[var(--border)] bg-surface-1 text-text group-hover:-translate-y-0.5 group-hover:border-text group-hover:bg-text group-hover:text-surface-1"
+                ? "-translate-y-1.5 scale-105 bg-coral text-surface-1"
+                : "bg-surface-2 text-text group-hover:-translate-y-0.5"
             }`}
           >
             <svg
-              width="19"
-              height="19"
-              viewBox="0 0 18 18"
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.65"
+              strokeWidth="1.75"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <path d="M9 12.5V3.5" />
-              <path d="M5.5 7 9 3.5 12.5 7" />
-              <path d="M3 13.5v.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-.5" />
+              <path d="M11 14V4.5" />
+              <path d="M7 8.5 11 4.5l4 4" />
+              <path d="M4 15v1.5a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 18 16.5V15" />
             </svg>
           </span>
 
-          <div className="flex flex-col gap-1">
-            <span className="text-[17px] font-semibold tracking-[-0.015em] text-text">
-              {dragging
-                ? `Release to add ${dragCount} ${dragCount === 1 ? "file" : "files"}`
-                : "Drop a video, audio clip, or still image here — or browse"}
-            </span>
-            <span className="text-[13px] text-text-secondary">
-              {dragging
-                ? "Validates extension and size on drop before queuing"
-                : "One dropzone across all three stimulus lanes · keyboard Tab + Enter supported"}
-            </span>
-          </div>
-        </div>
+          <span className="text-[22px] font-semibold tracking-[-0.02em] text-text sm:text-[25px]">
+            {dragging
+              ? `Release to add ${dragCount} ${dragCount === 1 ? "file" : "files"}`
+              : "Drag & drop your media"}
+          </span>
 
-        {/* Three stimulus lanes divided purely by hairlines */}
-        <div className="relative z-10 grid grid-cols-1 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] bg-surface-1/85 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {STIMULUS_LANES.map((lane) => (
-            <div key={lane.kind} className="flex flex-col gap-1 px-4 py-3 text-left">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13px] font-semibold text-text">
-                  {lane.title}
-                </span>
-                <span className="font-mono text-[10.5px] text-text-muted">
-                  {lane.kind === "video"
-                    ? "full pipeline"
-                    : lane.kind === "audio"
-                      ? "preview only"
-                      : "ffmpeg 2s still"}
-                </span>
-              </div>
-              <span className="font-mono text-[11px] text-text-secondary">
-                {lane.extensions.join(" ")}
-              </span>
-              <span className="text-[11.5px] leading-snug text-text-muted">
-                {lane.processingNote}
-              </span>
+          <span
+            className={`mt-4 inline-flex items-center justify-center rounded-full px-8 py-2.5 text-[14.5px] font-semibold transition-colors duration-150 ${
+              dragging
+                ? "bg-text text-surface-1"
+                : "bg-coral text-surface-1 shadow-xs group-hover:bg-coral-hover"
+            }`}
+          >
+            Browse files
+          </span>
+
+          {/* Icon lane row */}
+          <div className="mt-6 flex w-full flex-col items-center justify-center divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] pt-4 text-[12.5px] sm:flex-row sm:divide-x sm:divide-y-0 sm:border-t-0 sm:pt-2">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap sm:py-0.5">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="#E0483E"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="1.5" y="3.5" width="9.5" height="9" rx="1.8" />
+                <path d="m11 6.7 3.5-2v6.6l-3.5-2V6.7Z" />
+              </svg>
+              <span className="font-semibold text-text">Video</span>
+              <span className="text-text-secondary">— Full analysis</span>
             </div>
-          ))}
-        </div>
 
-        {/* Always-visible constraints footer + subtle bottom filmstrip ticker */}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-surface-2/45 px-4 py-2 text-[11.5px] text-text-secondary">
-          <span>
-            Constraints: max 200 MB per file · max 300 s stimulus · audio-only keeps neural predictions unavailable
+            <div className="flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap sm:py-0.5">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="#E0483E"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <line x1="2" y1="7" x2="2" y2="9" />
+                <line x1="5" y1="4.5" x2="5" y2="11.5" />
+                <line x1="8" y1="2.5" x2="8" y2="13.5" />
+                <line x1="11" y1="5" x2="11" y2="11" />
+                <line x1="14" y1="6.8" x2="14" y2="9.2" />
+              </svg>
+              <span className="font-semibold text-text">Audio</span>
+              <span className="text-text-secondary">— Preview only</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap sm:py-0.5">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="#E0483E"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="2.8" width="12" height="10.4" rx="1.6" />
+                <circle cx="5.6" cy="6.2" r="1" />
+                <path d="m3 11.4 3.4-3.1 2.5 2.1 2.2-1.9L13 11.4" />
+              </svg>
+              <span className="font-semibold text-text">Image</span>
+              <span className="text-text-secondary">— Still stimulus</span>
+            </div>
+          </div>
+
+          <span className="mt-3 text-[12.5px] text-text-secondary">
+            Limits: 200 MB, up to 300 s.
           </span>
-          <span className="font-mono text-[11px] text-text-muted">
-            click or drop
-          </span>
-        </div>
+        </label>
+      </div>
 
-        <div
-          aria-hidden="true"
-          className="relative z-10 h-2.5 w-full overflow-hidden border-t border-[var(--hairline)] bg-surface-2/60"
-        >
-          <div className="cutwise-film-ticker h-full w-[calc(100%+48px)] opacity-55" />
-        </div>
-      </label>
-
-      {/* Staggered uploaded file queue rows with 2px progress hairline */}
+      {/* Staggered uploaded stimulus queue rows */}
       {queue.length > 0 ? (
         <ul
           aria-label="Uploaded stimulus queue"
-          className="flex flex-col divide-y divide-[var(--hairline)] border-t border-b border-[var(--hairline)]"
+          className="mx-auto flex w-full max-w-[1060px] flex-col divide-y divide-[var(--hairline)] border-t border-b border-[var(--hairline)]"
         >
           {queue.map((row, idx) => {
             const pct =
@@ -1074,7 +873,7 @@ export function UploadPanel({
                                 ? ` · ${formatBytes(row.bytesPerSec)}/s`
                                 : ""
                             } · ${formatEtaSeconds(row.etaSeconds)}`
-                          : `${formatBytes(row.file.size)} · ${laneLabel(row)}`}
+                          : `${formatBytes(row.file.size)} · ${laneSummary(row)}`}
                       </p>
                     </div>
                   </div>
@@ -1132,7 +931,6 @@ export function UploadPanel({
                   </p>
                 ) : null}
 
-                {/* 2px progress hairline catching the row */}
                 <div
                   role="progressbar"
                   aria-label={`Upload progress for ${row.file.name}`}
@@ -1152,7 +950,11 @@ export function UploadPanel({
         </ul>
       ) : null}
 
-      <ProcessingStagesRail activeRow={activeRow} />
+      <UploadProcessingRail
+        stages={rail.stages}
+        isRunning={isRunning}
+        note={rail.note}
+      />
     </section>
   );
 }

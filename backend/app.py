@@ -47,7 +47,13 @@ async def create_job(video: UploadFile = File(...)):
         job_id = core.create_job(video.filename or "", data)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
-    return {"job_id": job_id, "status": "queued"}
+    analysis = core.load_analysis(job_id) or {}
+    stimulus = analysis.get("stimulus") or {}
+    return {
+        "job_id": job_id,
+        "status": "queued",
+        "stimulus_kind": stimulus.get("kind", "video"),
+    }
 
 
 @app.get("/jobs/{job_id}")
@@ -113,6 +119,24 @@ def job_video(job_id: str):
     if not path.exists():
         raise HTTPException(404, "video file missing")
     return FileResponse(path, media_type="video/mp4")
+
+
+@app.get("/jobs/{job_id}/audio")
+def job_audio(job_id: str):
+    _analysis_or_404(job_id)
+    path = core.find_source_upload(core.job_dir(job_id), "source_audio")
+    if path is None or not path.exists():
+        raise HTTPException(404, "audio file missing")
+    ext = path.suffix.lower()
+    mime = {
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".m4a": "audio/mp4",
+        ".aac": "audio/aac",
+        ".ogg": "audio/ogg",
+        ".flac": "audio/flac",
+    }.get(ext, "application/octet-stream")
+    return FileResponse(path, media_type=mime)
 
 
 @app.get("/jobs/{job_id}/shots/{shot_id}/keyframe")

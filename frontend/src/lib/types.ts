@@ -68,11 +68,20 @@ export interface NeuralMeta {
   signal_summary_file: string;
 }
 
+export type StimulusKind = "video" | "audio" | "image";
+
+export interface StimulusMeta {
+  kind: StimulusKind;
+  source_filename?: string | null;
+  converted_still?: boolean;
+}
+
 export interface Analysis {
   contract_version: number;
   job_id: string;
   status: JobStatus;
   stage_errors: StageError[];
+  stimulus?: StimulusMeta;
   video: VideoMeta;
   shots: Shot[];
   neural: NeuralMeta;
@@ -127,6 +136,8 @@ export interface JobListItem {
 export interface JobStatusResponse {
   job_id: string;
   status: JobStatus;
+  neural_status?: "completed" | "unavailable" | "failed";
+  shots?: number;
   stage_errors?: StageError[];
 }
 

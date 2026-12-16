@@ -23,7 +23,10 @@ DATA_DIR = Path(os.environ.get("CUTWISE_DATA_DIR", REPO_ROOT / "data"))
 REA_VIDEO_BIN = os.environ.get(
     "REA_VIDEO_BIN", str(Path.home() / "workspace" / "rea-venv" / "bin" / "rea-video")
 )
-ALLOWED_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
+ALLOWED_EXTS = VIDEO_EXTS | IMAGE_EXTS | AUDIO_EXTS
 MAX_SIZE_BYTES = int(os.environ.get("CUTWISE_MAX_SIZE_MB", "200")) * 1024 * 1024
 MAX_DURATION_S = float(os.environ.get("CUTWISE_MAX_DURATION_S", "300"))
 VERTICES = 20484
@@ -76,12 +79,37 @@ def save_analysis(job_id: str, analysis: dict) -> None:
         _write_json(job_dir(job_id) / "analysis.json", analysis)
 
 
-def new_analysis(job_id: str) -> dict:
+def classify_stimulus(filename: str) -> str:
+    ext = Path(filename or "").suffix.lower()
+    if ext in IMAGE_EXTS:
+        return "image"
+    if ext in AUDIO_EXTS:
+        return "audio"
+    return "video"
+
+
+def new_analysis(
+    job_id: str,
+    stimulus_kind: str = "video",
+    source_filename: str | None = None,
+) -> dict:
+    modalities = (
+        ["audio"]
+        if stimulus_kind == "audio"
+        else ["video"]
+        if stimulus_kind == "image"
+        else ["text", "audio", "video"]
+    )
     return {
         "contract_version": 1,
         "job_id": job_id,
         "status": "queued",
         "stage_errors": [],
+        "stimulus": {
+            "kind": stimulus_kind,
+            "source_filename": source_filename,
+            "converted_still": stimulus_kind == "image",
+        },
         "video": {
             "file": "source_video.mp4",
             "duration_s": 0.0,
@@ -96,7 +124,7 @@ def new_analysis(job_id: str) -> dict:
             "status": "unavailable",
             "model": "facebook/tribev2",
             "licence": "CC BY-NC 4.0",
-            "modalities": ["text", "audio", "video"],
+            "modalities": modalities,
             "mesh": "fsaverage5",
             "vertices": VERTICES,
             "predictions_file": None,
@@ -251,6 +279,55 @@ def ffmpeg_scene_shots(video: Path, duration_s: float, job_path: Path) -> list[d
 
 
 # ---------------------------------------------------------------- pipeline
+def probe_audio(path: Path) -> dict:
+    """ffprobe audio-only metadata; raises ValueError if no audio stream."""
+    cmd = [
+        "ffprobe", "-v", "error", "-show_format", "-show_streams",
+        "-of", "json", str(path),
+    ]
+    out = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise ValueError(f"ffprobe could not read audio file: {out.stderr.strip()[:300]}")
+    info = json.loads(out.stdout)
+    streams = info.get("streams", [])
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    if audio is None:
+        raise ValueError("no audio stream found")
+    duration = float(info.get("format", {}).get("duration") or audio.get("duration") or 0)
+    return {
+        "duration_s": round(duration, 3),
+        "fps": 0.0,
+        "width": 0,
+        "height": 0,
+        "video_codec": None,
+        "audio_codec": audio.get("codec_name"),
+        "has_audio": True,
+        "format": info.get("format", {}).get("format_name"),
+        "size_bytes": path.stat().st_size,
+    }
+
+
+def convert_image_to_video(src_image: Path, dst_video: Path, duration_s: float = 2.0) -> None:
+    """Convert an uploaded still image into a short silent mp4 video stimulus."""
+    cmd = [
+        "ffmpeg", "-y", "-loop", "1", "-i", str(src_image),
+        "-t", str(duration_s), "-r", "24",
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        str(dst_video),
+    ]
+    out = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    if out.returncode != 0 or not dst_video.exists():
+        raise ValueError(f"ffmpeg could not convert still image: {out.stderr.strip()[:300]}")
+
+
+def find_source_upload(job_path: Path, prefix: str) -> Path | None:
+    for p in sorted(job_path.glob(f"{prefix}.*")):
+        if p.is_file():
+            return p
+    return None
+
+
 def run_pipeline(job_id: str) -> None:
     """Background thread: validating -> preparing_video -> analysing_shots -> completed/failed.
 
@@ -259,7 +336,52 @@ def run_pipeline(job_id: str) -> None:
     job_path = job_dir(job_id)
     video = job_path / "source_video.mp4"
     try:
-        set_status(job_id, "validating")
+        analysis = load_analysis(job_id)
+        stimulus_kind = (analysis.get("stimulus") or {}).get("kind", "video")
+
+        if stimulus_kind == "audio":
+            audio_path = find_source_upload(job_path, "source_audio")
+            if audio_path is None:
+                raise ValueError("source audio file missing")
+            set_status(job_id, "validating")
+            meta = probe_audio(audio_path)
+            if meta["duration_s"] > MAX_DURATION_S:
+                raise ValueError(
+                    f"duration {meta['duration_s']}s exceeds limit {MAX_DURATION_S}s"
+                )
+            _write_json(job_path / "metadata.json", meta)
+
+            set_status(job_id, "preparing_video")
+            analysis = load_analysis(job_id)
+            analysis["video"].update(
+                file=audio_path.name,
+                duration_s=meta["duration_s"],
+                fps=0.0,
+                width=0,
+                height=0,
+                has_audio=True,
+            )
+            analysis["neural"]["modalities"] = ["audio"]
+            analysis["shots"] = []
+            analysis["stage_errors"].append(
+                {
+                    "stage": "running_tribe",
+                    "error": "Neural predictions are unavailable for audio-only stimuli until paired with video.",
+                }
+            )
+            analysis["status"] = "completed"
+            save_analysis(job_id, analysis)
+            return
+
+        if stimulus_kind == "image":
+            src_image = find_source_upload(job_path, "source_image")
+            if src_image is None:
+                raise ValueError("source image file missing")
+            set_status(job_id, "validating")
+            convert_image_to_video(src_image, video, duration_s=2.0)
+        else:
+            set_status(job_id, "validating")
+
         meta = probe_video(video)
         if meta["duration_s"] > MAX_DURATION_S:
             raise ValueError(
@@ -315,11 +437,22 @@ def run_pipeline(job_id: str) -> None:
 
 def create_job(filename: str, data: bytes) -> str:
     validate_upload(filename, len(data))
+    kind = classify_stimulus(filename)
+    ext = Path(filename or "").suffix.lower() or ".mp4"
     job_id = uuid.uuid4().hex[:12]
     job_path = job_dir(job_id)
     job_path.mkdir(parents=True, exist_ok=False)
-    (job_path / "source_video.mp4").write_bytes(data)
-    save_analysis(job_id, new_analysis(job_id))
+    if kind == "image":
+        (job_path / f"source_image{ext}").write_bytes(data)
+    elif kind == "audio":
+        (job_path / f"source_audio{ext}").write_bytes(data)
+    else:
+        (job_path / "source_video.mp4").write_bytes(data)
+    source_name = Path(filename).name if filename else None
+    save_analysis(
+        job_id,
+        new_analysis(job_id, stimulus_kind=kind, source_filename=source_name),
+    )
     thread = threading.Thread(target=run_pipeline, args=(job_id,), daemon=True)
     thread.start()
     return job_id

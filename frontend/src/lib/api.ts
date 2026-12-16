@@ -200,6 +200,10 @@ export function videoUrl(jobId: string): string {
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/video`;
 }
 
+export function audioUrl(jobId: string): string {
+  return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/audio`;
+}
+
 export function keyframeUrl(jobId: string, shotId: string): string {
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/shots/${encodeURIComponent(shotId)}/keyframe`;
 }

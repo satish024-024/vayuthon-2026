@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { SegmentedPill } from "./SegmentedPill";
-import { videoUrl } from "../../lib/api";
+import { audioUrl, videoUrl } from "../../lib/api";
 import { COPY } from "../../lib/copy";
 import { useJob } from "../../lib/job-context";
 import {
@@ -50,6 +50,9 @@ export function VideoPanel() {
   }, [jobId]);
 
   const video = analysis?.video ?? null;
+  const stimulusKind = analysis?.stimulus?.kind ?? "video";
+  const isAudioOnly = stimulusKind === "audio";
+  const isConvertedStill = Boolean(analysis?.stimulus?.converted_still);
   const duration = video?.duration_s ?? 0;
   const activeFailure = failure && failure.jobId === jobId ? failure : null;
 
@@ -98,47 +101,71 @@ export function VideoPanel() {
   }
 
   return (
-    <section aria-label="Source video" className="flex flex-col gap-4">
-      {activeFailure ? (
-        <div
-          role="alert"
-          className="flex min-h-[180px] flex-col justify-center gap-2 border-l-2 border-danger/60 pl-4 text-[13px]"
-        >
-          <p className="font-semibold text-danger">Video could not be loaded.</p>
-          <p className="font-mono text-[12px] tabular-nums text-text">
-            {activeFailure.status !== null
-              ? `HTTP ${activeFailure.status}`
-              : "HTTP status unavailable"}
-          </p>
-          <p className="text-[12px] text-text-secondary">
-            {activeFailure.message}
-          </p>
+    <section aria-label={isAudioOnly ? "Source audio" : "Source video"} className="flex flex-col gap-4">
+      {isAudioOnly ? (
+        <div className="flex flex-col gap-3 border-l-2 border-amber pl-3.5 py-2">
+          <div className="flex flex-col gap-1">
+            <span className="text-[13px] font-semibold text-text">
+              Audio-only stimulus
+            </span>
+            <p className="text-[12px] leading-relaxed text-text-secondary">
+              Accepted for waveform listening only. Shot segmentation and TRIBE v2
+              predicted fMRI output stay unavailable until paired with video.
+            </p>
+          </div>
+          <audio
+            src={audioUrl(jobId)}
+            controls
+            preload="metadata"
+            aria-label="Source audio player"
+            className="w-full"
+          />
         </div>
-      ) : null}
+      ) : (
+        <>
+          {activeFailure ? (
+            <div
+              role="alert"
+              className="flex min-h-[180px] flex-col justify-center gap-2 border-l-2 border-danger/60 pl-4 text-[13px]"
+            >
+              <p className="font-semibold text-danger">Video could not be loaded.</p>
+              <p className="font-mono text-[12px] tabular-nums text-text">
+                {activeFailure.status !== null
+                  ? `HTTP ${activeFailure.status}`
+                  : "HTTP status unavailable"}
+              </p>
+              <p className="text-[12px] text-text-secondary">
+                {activeFailure.message}
+              </p>
+            </div>
+          ) : null}
 
-      <div
-        className={`${
-          activeFailure ? "hidden" : "block"
-        } overflow-hidden rounded-[12px] border border-[var(--hairline)] bg-[#141318]`}
-      >
-        <video
-          ref={videoRef}
-          key={jobId}
-          src={videoUrl(jobId)}
-          preload="metadata"
-          playsInline
-          aria-label="Source video player"
-          className="block h-auto w-full"
-          onLoadedMetadata={(e) => {
-            e.currentTarget.playbackRate = rate;
-            e.currentTarget.muted = muted;
-          }}
-          onError={(e) => {
-            void handleMediaError(e.currentTarget);
-          }}
-        />
-      </div>
+          <div
+            className={`${
+              activeFailure ? "hidden" : "block"
+            } overflow-hidden rounded-[12px] border border-[var(--hairline)] bg-[#141318]`}
+          >
+            <video
+              ref={videoRef}
+              key={jobId}
+              src={videoUrl(jobId)}
+              preload="metadata"
+              playsInline
+              aria-label="Source video player"
+              className="block h-auto w-full"
+              onLoadedMetadata={(e) => {
+                e.currentTarget.playbackRate = rate;
+                e.currentTarget.muted = muted;
+              }}
+              onError={(e) => {
+                void handleMediaError(e.currentTarget);
+              }}
+            />
+          </div>
+        </>
+      )}
 
+      {!isAudioOnly ? (
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -209,6 +236,7 @@ export function VideoPanel() {
           </button>
         </div>
       </div>
+      ) : null}
 
       <dl className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-[12px]">
         <div className="flex items-baseline justify-between gap-3 py-2">
@@ -237,6 +265,12 @@ export function VideoPanel() {
             {video.has_audio ? "Audio track present" : "No audio track"}
           </dd>
         </div>
+        {isConvertedStill ? (
+          <div className="flex items-baseline justify-between gap-3 py-2">
+            <dt className="text-text-secondary">Stimulus</dt>
+            <dd className="text-text">Converted still (ffmpeg 2s silent mp4)</dd>
+          </div>
+        ) : null}
       </dl>
 
       {!video.has_audio ? (

@@ -222,7 +222,7 @@ export function ShotsStrip({
                     src={keyframeUrl(jobId, shot.id)}
                     alt={`Shot ${shot.index} keyframe`}
                     draggable={false}
-                    className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-[1.03] motion-reduce:transform-none"
+                    className="h-full w-full object-cover transition-transform duration-120 group-hover:scale-[1.03] motion-reduce:transform-none"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[10px] text-text-muted">

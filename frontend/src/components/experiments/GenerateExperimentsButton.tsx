@@ -30,7 +30,7 @@ export function GenerateExperimentsButton({
     ? "min-w-[254px] sm:min-w-[280px] cursor-wait border-[var(--border)] bg-surface-1 text-text px-5"
     : isDone
       ? "min-w-[216px] border-ok/40 bg-surface-1 text-ok px-5"
-      : "min-w-[186px] border-transparent bg-coral text-surface-1 hover:bg-coral-hover px-5 shadow-xs active:scale-[0.96]";
+      : "min-w-[186px] border-transparent bg-coral text-surface-1 hover:bg-coral-hover px-5 shadow-xs active:scale-[0.985]";
 
   return (
     <button

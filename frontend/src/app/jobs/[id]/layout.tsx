@@ -214,7 +214,7 @@ function JobShell({ children }: { children: ReactNode }) {
                     }}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative z-10 rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
+                    className={`relative z-10 rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors duration-120 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
                       active
                         ? pill
                           ? "text-surface-1"

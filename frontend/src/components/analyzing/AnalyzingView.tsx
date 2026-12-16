@@ -574,7 +574,7 @@ export function AnalyzingView() {
                         <RailNodeBadge node={node} />
                       )}
                       <span
-                        className={`px-1 text-[11px] leading-tight transition-colors duration-200 md:text-[13px] ${
+                        className={`px-1 text-[11px] leading-tight transition-colors duration-120 md:text-[13px] ${
                           isActiveNode
                             ? "font-semibold text-text"
                             : isDoneNode

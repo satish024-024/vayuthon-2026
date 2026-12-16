@@ -78,7 +78,7 @@ export default function HomePage() {
                 <span>Open workspace</span>
                 <span
                   aria-hidden="true"
-                  className="inline-block transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                  className="inline-block transition-transform duration-120 group-hover:translate-x-0.5 motion-reduce:transform-none"
                 >
                   →
                 </span>

@@ -72,7 +72,7 @@ export function OriginMenu({
           height="11"
           viewBox="0 0 12 12"
           fill="none"
-          className={`text-text-muted transition-transform duration-150 motion-reduce:transition-none ${
+          className={`text-text-muted transition-transform duration-120 motion-reduce:transition-none ${
             open ? "rotate-180" : ""
           }`}
         >
@@ -118,7 +118,7 @@ export function OriginMenu({
                   href={item.href}
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex w-full items-center rounded-[10px] px-2.5 py-2 text-left transition-colors duration-100 hover:bg-surface-2 motion-reduce:transition-none"
+                  className="flex w-full items-center rounded-[10px] px-2.5 py-2 text-left transition-colors duration-120 hover:bg-surface-2 motion-reduce:transition-none"
                 >
                   {content}
                 </a>
@@ -134,7 +134,7 @@ export function OriginMenu({
                   setOpen(false);
                   item.onSelect?.();
                 }}
-                className="flex w-full items-center rounded-[10px] px-2.5 py-2 text-left transition-colors duration-100 hover:bg-surface-2 motion-reduce:transition-none"
+                className="flex w-full items-center rounded-[10px] px-2.5 py-2 text-left transition-colors duration-120 hover:bg-surface-2 motion-reduce:transition-none"
               >
                 {content}
               </button>

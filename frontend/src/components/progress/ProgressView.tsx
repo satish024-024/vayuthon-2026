@@ -287,7 +287,7 @@ export function ProgressView() {
               <StageNode state={nodeState} />
 
               <div
-                className={`flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[10px] px-3 py-1.5 transition-colors duration-200 motion-reduce:transition-none ${
+                className={`flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[10px] px-3 py-1.5 transition-colors duration-120 motion-reduce:transition-none ${
                   isCurrent ? "bg-surface-warn" : ""
                 }`}
               >

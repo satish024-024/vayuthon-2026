@@ -114,7 +114,7 @@ export function JobList({
             >
               <Link
                 href={jobTargetHref(job)}
-                className="ui-press group flex flex-col gap-1.5 py-3.5 transition-colors duration-150 hover:bg-surface-2/55 motion-reduce:transition-none"
+                className="ui-press group flex flex-col gap-1.5 py-3.5 transition-colors duration-120 hover:bg-surface-2/55 motion-reduce:transition-none"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">

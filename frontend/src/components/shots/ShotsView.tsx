@@ -242,7 +242,7 @@ export function ShotsView() {
                 return (
                   <tr
                     key={shot.id}
-                    className="group transition-colors duration-150 hover:bg-surface-2/50 motion-reduce:transition-none"
+                    className="group transition-colors duration-120 hover:bg-surface-2/50 motion-reduce:transition-none"
                   >
                     <td className="py-3 pr-4 align-middle font-mono tabular-nums">
                       <Link
@@ -262,7 +262,7 @@ export function ShotsView() {
                         <ShotKeyframeThumb
                           src={shot.keyframe ? keyframeUrl(jobId, shot.id) : ""}
                           alt={`Shot ${shot.index} keyframe`}
-                          className="aspect-video w-28 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)] transition-all duration-200 group-hover:scale-[1.03] group-hover:ring-coral/70 motion-reduce:transform-none"
+                          className="aspect-video w-28 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)] transition-all duration-120 group-hover:scale-[1.03] group-hover:ring-coral/70 motion-reduce:transform-none"
                         />
                       </Link>
                     </td>

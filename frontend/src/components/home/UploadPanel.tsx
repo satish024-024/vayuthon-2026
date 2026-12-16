@@ -623,7 +623,7 @@ export function UploadPanel({
               width: "56.04%",
               height: "42.40%",
             }}
-            className={`absolute z-10 flex cursor-pointer items-center justify-center rounded-[20px] transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neg motion-reduce:transition-none ${
+            className={`absolute z-10 flex cursor-pointer items-center justify-center rounded-[20px] transition-colors duration-120 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neg motion-reduce:transition-none ${
               dragging
                 ? "border-2 border-dashed border-coral bg-[#E0483E]/12"
                 : "border-0 bg-transparent"

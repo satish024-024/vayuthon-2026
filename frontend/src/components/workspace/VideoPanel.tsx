@@ -210,7 +210,7 @@ export function VideoPanel() {
         </div>
       </div>
 
-      <dl className="divide-y divide-[var(--hairline)] rounded-[12px] border border-[var(--hairline)] bg-surface-1 px-3 py-0.5 text-[12px]">
+      <dl className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-[12px]">
         <div className="flex items-baseline justify-between gap-3 py-2">
           <dt className="text-text-secondary">Resolution</dt>
           <dd className="font-mono tabular-nums text-text">
@@ -240,7 +240,7 @@ export function VideoPanel() {
       </dl>
 
       {!video.has_audio ? (
-        <p className="rounded-[10px] border border-[var(--hairline)] bg-surface-warn px-3 py-2 text-[12px] leading-relaxed text-amber-ink">
+        <p className="border-l-2 border-amber pl-3 py-0.5 text-[12px] leading-relaxed text-amber-ink">
           {COPY.noAudioTribeNote}
         </p>
       ) : null}

@@ -164,7 +164,7 @@ function CorticalLegend({
             Hide details
           </span>
         </summary>
-        <div className="mt-1.5 space-y-1 rounded-[10px] border border-[var(--hairline)] bg-surface-1 px-3 py-2 text-[11.5px] leading-snug text-text-secondary">
+        <div className="mt-1.5 space-y-1 border-l-2 border-[var(--hairline)] pl-3 py-0.5 text-[11.5px] leading-snug text-text-secondary">
           <p>
             Interpolated between 1 s model timesteps (exact at bin centers) ·{" "}
             {COPY.unitText}
@@ -410,7 +410,7 @@ export function BrainViewer() {
         /* Tier A: Hero pial/inflated cortical surface on quiet warm studio stage */
         <>
           <div
-            className="relative h-[300px] min-h-[300px] w-full flex-none overflow-hidden rounded-[20px] border border-[var(--hairline)] sm:h-[360px] sm:min-h-[360px] lg:h-auto lg:min-h-[360px] lg:flex-1"
+            className="relative h-[280px] min-h-[280px] w-full flex-none overflow-hidden rounded-[20px] border border-[var(--hairline)] sm:h-[340px] sm:min-h-[340px] lg:h-auto lg:min-h-[250px] lg:flex-1"
             style={{
               background:
                 "radial-gradient(ellipse 68% 64% at 50% 48%, #FFFDF9 0%, #F5EFE5 72%, #EDE5D8 100%)",

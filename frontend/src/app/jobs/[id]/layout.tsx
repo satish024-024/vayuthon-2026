@@ -164,17 +164,17 @@ function JobShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-bg/95 print:hidden">
-        <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3 sm:gap-4 lg:px-5">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+        <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-2.5 sm:gap-4 sm:px-3 lg:px-5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-5">
             <Link
               href="/"
-              className="ui-press flex shrink-0 items-center gap-2 text-text hover:opacity-80"
+              className="ui-press flex shrink-0 items-center gap-1.5 text-text hover:opacity-80 sm:gap-2"
             >
               <span
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full bg-coral"
               />
-              <span className="text-[12.5px] font-semibold tracking-[0.16em]">
+              <span className="text-[11px] font-semibold tracking-[0.12em] sm:text-[12.5px] sm:tracking-[0.16em]">
                 CUTWISE
               </span>
             </Link>
@@ -182,7 +182,7 @@ function JobShell({ children }: { children: ReactNode }) {
             <nav
               ref={navRef}
               aria-label="Job navigation"
-              className="relative inline-flex items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-2 p-1"
+              className="relative inline-flex min-w-0 items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-2 p-0.5 sm:p-1"
             >
               {pill ? (
                 <span
@@ -210,7 +210,7 @@ function JobShell({ children }: { children: ReactNode }) {
                     }}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative z-10 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
+                    className={`relative z-10 rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
                       active
                         ? pill
                           ? "text-surface-1"
@@ -250,7 +250,7 @@ function JobShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main
-        className={`mx-auto flex w-full max-w-[1680px] flex-1 flex-col ${
+        className={`mx-auto flex w-full min-w-0 max-w-[1680px] flex-1 flex-col ${
           isWorkspaceRoute ? "" : "p-3 lg:p-6"
         }`}
       >

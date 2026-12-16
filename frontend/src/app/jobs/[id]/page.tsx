@@ -139,7 +139,7 @@ function WorkspaceContent() {
   return (
     <div className="cutwise-workspace-enter flex flex-1 flex-col">
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(232px,21fr)_minmax(0,58fr)_minmax(244px,21fr)] lg:divide-x lg:divide-[var(--hairline)]">
-        <div className="order-2 min-w-0 border-t border-[var(--hairline)] bg-surface-1/50 p-3 lg:order-1 lg:max-h-[calc(100vh-208px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
+        <div className="order-2 min-w-0 border-t border-[var(--hairline)] bg-surface-1/50 p-3 lg:order-1 lg:max-h-[calc(100vh-272px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
           <ErrorBoundary
             label="Video panel"
             fallbackNote="Cortical predictions, shots, and timeline remain available."
@@ -147,7 +147,7 @@ function WorkspaceContent() {
             <VideoPanel />
           </ErrorBoundary>
         </div>
-        <div className="order-1 min-w-0 bg-bg lg:order-2 lg:h-[calc(100vh-208px)] lg:min-h-[460px] lg:overflow-hidden">
+        <div className="order-1 min-w-0 bg-bg lg:order-2 lg:h-[calc(100vh-272px)] lg:min-h-[420px] lg:overflow-hidden">
           <ErrorBoundary
             label="Cortical viewer"
             fallbackNote="Video playback, shots, and timeline remain available."
@@ -155,7 +155,7 @@ function WorkspaceContent() {
             <BrainViewer />
           </ErrorBoundary>
         </div>
-        <div className="order-3 min-w-0 border-t border-[var(--hairline)] bg-surface-1/60 p-3 lg:order-3 lg:max-h-[calc(100vh-208px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
+        <div className="order-3 min-w-0 border-t border-[var(--hairline)] bg-surface-1/60 p-3 lg:order-3 lg:max-h-[calc(100vh-272px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
           <ErrorBoundary
             label="Moment panel"
             fallbackNote="Video playback and cortical viewer remain available."

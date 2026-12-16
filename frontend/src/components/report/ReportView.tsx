@@ -46,7 +46,7 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="report-card flex flex-col gap-3 border-t border-[var(--hairline)] py-6"
+      className="report-card flex min-w-0 flex-col gap-3 border-t border-[var(--hairline)] py-6"
     >
       <h2 id={`${id}-title`} className="type-title text-text">
         {title}
@@ -414,7 +414,7 @@ export function ReportView() {
           <NotAvailable reason="No recommendation start time maps to a timestep in analysis.json." />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {snapshots.map((s) => {
                 const ts = timesteps[s.index];
                 return (

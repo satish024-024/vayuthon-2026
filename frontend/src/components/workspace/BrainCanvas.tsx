@@ -512,6 +512,8 @@ function CameraController({
   const { camera, invalidate } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const mountedRef = useRef(false);
+  const orbitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFrameMsRef = useRef<number>(0);
   const tweenRef = useRef<{
     active: boolean;
     startMs: number;
@@ -542,8 +544,15 @@ function CameraController({
 
   useEffect(() => {
     if (autoOrbit) {
+      lastFrameMsRef.current = performance.now();
       invalidate();
     }
+    return () => {
+      if (orbitTimerRef.current !== null) {
+        clearTimeout(orbitTimerRef.current);
+        orbitTimerRef.current = null;
+      }
+    };
   }, [autoOrbit, invalidate]);
 
   useEffect(() => {
@@ -611,7 +620,20 @@ function CameraController({
     }
 
     if (autoOrbit) {
-      invalidate();
+      const now = performance.now();
+      const dt = now - lastFrameMsRef.current;
+      lastFrameMsRef.current = now;
+      // Full 60fps on hardware GPUs; yield briefly on slow/software renderers so UI stays responsive
+      if (dt > 34) {
+        if (orbitTimerRef.current === null) {
+          orbitTimerRef.current = setTimeout(() => {
+            orbitTimerRef.current = null;
+            invalidate();
+          }, 28);
+        }
+      } else {
+        invalidate();
+      }
     }
   });
 
@@ -620,7 +642,7 @@ function CameraController({
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.12}
+      dampingFactor={0.08}
       autoRotate={autoOrbit}
       autoRotateSpeed={AUTO_ORBIT_SPEED}
       enablePan={false}
@@ -717,6 +739,11 @@ export default function BrainCanvas({
         position={[-40, 155, -220]}
         intensity={0.72}
         color="#ffffff"
+      />
+      <directionalLight
+        position={[0, -140, 140]}
+        intensity={0.22}
+        color="#f7f3eb"
       />
       <CorticalSurface
         pialMesh={pialMesh}

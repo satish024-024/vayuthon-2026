@@ -82,7 +82,9 @@ function renderSnapshotToDataUrl(
   fill.position.set(-185, 25, -110);
   const rim = new THREE.DirectionalLight(0xffffff, 0.72);
   rim.position.set(-40, 155, -220);
-  scene.add(ambient, hemi, key, fill, rim);
+  const bounce = new THREE.DirectionalLight(0xf7f3eb, 0.22);
+  bounce.position.set(0, -140, 140);
+  scene.add(ambient, hemi, key, fill, rim, bounce);
 
   const srgb = new Float32Array(VERTEX_COUNT * 3);
   fillColors(data, timestepIndex, scale, srgb);
@@ -238,7 +240,7 @@ export function BrainSnapshot({
       width={size}
       height={size}
       alt={alt}
-      className="block rounded-[12px] border border-[var(--hairline)] bg-surface-1"
+      className="block h-auto max-w-full rounded-[12px] bg-transparent"
     />
   );
 }

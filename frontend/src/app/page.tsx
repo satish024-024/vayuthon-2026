@@ -90,7 +90,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3.5 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm">
+          <div className="flex flex-col gap-3.5 border-t border-[var(--hairline)] pt-6 lg:border-t-0 lg:pt-0">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[13px] font-semibold text-text">
                 Precomputed sample
@@ -136,7 +136,9 @@ export default function HomePage() {
 
         <main className="grid grid-cols-1 gap-8 md:grid-cols-[1.05fr_0.95fr]">
           <UploadPanel />
-          <JobList jobs={jobs} loading={loading} error={error} />
+          <div className="border-t border-[var(--hairline)] pt-6 md:border-t-0 md:pt-0">
+            <JobList jobs={jobs} loading={loading} error={error} />
+          </div>
         </main>
 
         <footer className="border-t border-[var(--hairline)] pt-5 text-[12.5px] leading-relaxed text-text-secondary">

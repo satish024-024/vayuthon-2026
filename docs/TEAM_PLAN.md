@@ -41,3 +41,7 @@
 - ChatGPT Business workspace "Genz creatiors" (prakashkadali3723), onboarding Engineering done. Models: GPT-6.3 Astra, 6.2 Sol, 6.1 Terra, GPT-6 Luna, 5.3/5.2-Codex, 5.5 Pro.
 - Muse logged in on VM (device auth). Non-interactive: `codex exec --sandbox workspace-write "..." </dev/null` (stdin redirect mandatory or hangs).
 - Role: independent reviewer + second builder. Workspace usage shared with team - bounded tasks, no waste.
+
+## Quota lesson (Satish, 16 Dec)
+- agy quota exhausted by many separate --print sessions. Use ONE continuous session for all instructions (resume same conversation), batch instructions, never spawn fresh session per task.
+- While agy resets (~50m), Haiku 5.5 bounded tasks only.

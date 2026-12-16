@@ -207,9 +207,7 @@ export function UploadPanel() {
         <h2 id="upload-heading" className="type-title text-text">
           Upload a video
         </h2>
-        <span className="type-mono rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] text-text-secondary">
-          max 200 MB
-        </span>
+        <span className="text-[12px] text-text-muted">max 200 MB</span>
       </div>
 
       <div
@@ -228,12 +226,12 @@ export function UploadPanel() {
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`group relative flex min-h-[208px] cursor-pointer flex-col items-center justify-center rounded-[24px] border px-6 py-8 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] motion-reduce:transform-none motion-reduce:transition-none ${
+        className={`group relative flex min-h-[208px] cursor-pointer flex-col items-center justify-center rounded-[18px] border px-6 py-8 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] motion-reduce:transform-none motion-reduce:transition-none ${
           dragging
-            ? "scale-[1.015] border-coral bg-tint-peach shadow-[0_0_0_5px_var(--accent-ring)]"
+            ? "scale-[1.015] border-coral bg-surface-warn shadow-[0_0_0_4px_var(--accent-ring)]"
             : uploading
               ? "cursor-wait border-[var(--border)] bg-surface-1 shadow-warm"
-              : "border-dashed border-[var(--border)] bg-surface-1 hover:border-sky hover:bg-tint-sky/35 shadow-warm"
+              : "border-dashed border-[var(--border)] bg-surface-1 hover:border-text/45 hover:bg-surface-2/40 shadow-warm"
         }`}
       >
         <input
@@ -247,14 +245,12 @@ export function UploadPanel() {
 
         {selectedFile && (uploading || error) ? (
           <div className="flex w-full max-w-md flex-col gap-3 text-left">
-            <div className="flex items-center justify-between gap-3 rounded-[16px] border border-[var(--hairline)] bg-surface-2/80 px-3.5 py-2.5 transition-all duration-200 ease-[var(--ease-out)] motion-reduce:transition-none">
+            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--hairline)] bg-surface-2/70 px-3.5 py-2.5 transition-all duration-200 ease-[var(--ease-out)] motion-reduce:transition-none">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-[10px] font-mono text-[10.5px] font-semibold ${
-                    error
-                      ? "bg-tint-peach text-danger"
-                      : "bg-tint-sky text-sky-ink"
+                  className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--hairline)] bg-surface-1 font-mono text-[10.5px] font-semibold ${
+                    error ? "text-danger" : "text-text"
                   }`}
                 >
                   {fileExtBadge(selectedFile.name)}
@@ -288,7 +284,7 @@ export function UploadPanel() {
                   aria-valuemin={0}
                   aria-valuemax={progress.total}
                   aria-valuenow={progress.loaded}
-                  className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
                 >
                   <div
                     className="h-full rounded-full bg-coral transition-[width] duration-150 ease-out motion-reduce:transition-none"
@@ -311,15 +307,15 @@ export function UploadPanel() {
           <div className="flex flex-col items-center gap-3">
             <div
               aria-hidden="true"
-              className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-200 motion-reduce:transition-none ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-200 motion-reduce:transition-none ${
                 dragging
                   ? "-translate-y-1 border-coral bg-coral text-surface-1"
-                  : "border-[var(--hairline)] bg-tint-sky text-sky-ink group-hover:-translate-y-0.5 group-hover:bg-sky group-hover:text-surface-1"
+                  : "border-[var(--border)] bg-surface-2 text-text group-hover:-translate-y-0.5 group-hover:border-text group-hover:bg-text group-hover:text-surface-1"
               }`}
             >
               <svg
-                width="19"
-                height="19"
+                width="18"
+                height="18"
                 viewBox="0 0 18 18"
                 fill="none"
                 stroke="currentColor"
@@ -349,7 +345,7 @@ export function UploadPanel() {
       {error && (
         <div
           role="alert"
-          className="rounded-[12px] border border-danger/40 bg-tint-peach px-3.5 py-2.5 text-[12.5px] text-danger"
+          className="rounded-[10px] border border-danger/40 bg-surface-warn px-3.5 py-2.5 text-[12.5px] text-danger"
         >
           {error}
         </div>

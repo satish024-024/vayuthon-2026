@@ -43,7 +43,7 @@ export function ExperimentCard({
   const observedItems = [...rec.visual_evidence, ...rec.shot_evidence];
 
   return (
-    <li className="grid grid-cols-1 gap-6 rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm md:grid-cols-[210px_minmax(0,1fr)] md:gap-10">
+    <li className="grid grid-cols-1 gap-6 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm md:grid-cols-[210px_minmax(0,1fr)] md:gap-10">
       <div className="flex flex-col items-start gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-text-secondary uppercase">
@@ -58,7 +58,7 @@ export function ExperimentCard({
 
         <Link
           href={`${workspaceBase}?t=${rec.start_time}`}
-          className="ui-squash inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface-2 px-3.5 py-1.5 text-[12px] font-semibold text-text hover:border-coral hover:bg-tint-peach hover:text-coral"
+          className="ui-squash inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface-2 px-3.5 py-1.5 text-[12px] font-semibold text-text hover:border-coral hover:bg-surface-warn hover:text-coral"
         >
           <span>Open at {fmtTime(rec.start_time)}</span>
           <span aria-hidden="true">→</span>
@@ -70,7 +70,7 @@ export function ExperimentCard({
           {rec.observation}
         </p>
 
-        <div className="flex flex-col gap-1.5 rounded-[16px] border-l-4 border-coral bg-tint-peach/65 px-4 py-3">
+        <div className="flex flex-col gap-1.5 border-l-3 border-coral bg-surface-warn/70 px-4 py-3">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-amber-ink uppercase">
             Suggested edit
           </span>

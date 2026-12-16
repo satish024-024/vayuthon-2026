@@ -11,15 +11,25 @@ export type BadgeTone =
   | "ok"
   | "danger";
 
-const TONE_CLASS: Record<BadgeTone, string> = {
-  observed: "border-teal/30 bg-tint-mint text-teal-ink",
-  model: "border-sky/30 bg-tint-sky text-sky-ink",
-  hypothesis: "border-dashed border-violet/40 bg-tint-lavender text-violet",
-  neutral: "border-[var(--hairline)] bg-surface-2 text-text-secondary",
-  ok: "border-teal/35 bg-tint-mint text-teal-ink",
-  danger: "border-danger/35 bg-tint-peach text-danger",
+const DOT_CLASS: Record<BadgeTone, string> = {
+  observed: "bg-ok",
+  model: "bg-neg",
+  hypothesis: "bg-amber-ink",
+  neutral: "bg-text-muted",
+  ok: "bg-ok",
+  danger: "bg-danger",
 };
 
+const TEXT_CLASS: Record<BadgeTone, string> = {
+  observed: "text-text-secondary",
+  model: "text-text-secondary",
+  hypothesis: "text-text-secondary",
+  neutral: "text-text-secondary",
+  ok: "text-ok",
+  danger: "text-danger",
+};
+
+/** Plain editorial label with a quiet indicator dot — no candy pill backgrounds. */
 export function Badge({
   tone = "neutral",
   children,
@@ -29,14 +39,18 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${TONE_CLASS[tone]}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-4 ${TEXT_CLASS[tone]}`}
     >
-      {children}
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_CLASS[tone]}`}
+      />
+      <span>{children}</span>
     </span>
   );
 }
 
-/** Fixed evidence-class badges (spec §3). Text comes from copy.ts. */
+/** Fixed evidence-class label (spec §3). Text comes from copy.ts. */
 export function EvidenceBadge({
   kind,
 }: {

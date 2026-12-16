@@ -46,7 +46,7 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="report-card flex flex-col gap-3 rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm sm:p-6"
+      className="report-card flex flex-col gap-3 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm sm:p-6"
     >
       <h2 id={`${id}-title`} className="type-title text-text">
         {title}
@@ -224,7 +224,7 @@ function StaticGraph({
           <polyline
             points={points}
             fill="none"
-            style={{ stroke: "var(--violet)", strokeWidth: 1.75 }}
+            style={{ stroke: "var(--text)", strokeWidth: 1.65 }}
           />
         ) : null}
       </svg>
@@ -287,29 +287,21 @@ export function ReportView() {
 
   return (
     <div className="report-root mx-auto flex w-full max-w-4xl flex-col gap-6 py-2 text-[14px] text-text">
-      <header className="flex flex-col gap-4 rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm">
+      <header className="flex flex-col gap-4 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <h1 className="type-display text-text">
-              CUTWISE{" "}
-              <span className="font-script text-[44px] font-bold text-coral">
-                analysis
-              </span>{" "}
-              report
-            </h1>
+          <div className="flex flex-col gap-1.5">
+            <h1 className="type-display text-text">CUTWISE analysis report</h1>
             {video.is_demo_precomputed ? (
-              <div>
-                <span className="inline-flex items-center rounded-full bg-tint-sky px-3 py-0.5 text-[11.5px] font-medium text-sky-ink">
-                  {COPY.demoBadge}
-                </span>
-              </div>
+              <span className="text-[12px] text-text-secondary">
+                {COPY.demoBadge}
+              </span>
             ) : null}
           </div>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="no-print ui-squash rounded-full bg-coral px-4 py-2 text-[12.5px] font-semibold text-surface-1 shadow-sm hover:bg-[#EB4C51]"
+            className="no-print ui-squash rounded-full bg-coral px-4 py-2 text-[12.5px] font-semibold text-surface-1 shadow-xs hover:bg-coral-hover"
           >
             Print / Save as PDF
           </button>

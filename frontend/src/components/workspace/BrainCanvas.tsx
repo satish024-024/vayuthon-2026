@@ -18,19 +18,22 @@ import * as THREE from "three";
 import {
   AUTO_ORBIT_SPEED,
   MESH_ROTATION,
-  OPEN_HEMI_OFFSET,
   PRESET_TWEEN_MS,
-  VIEW_POSITIONS,
-  buildHemisphereGeometries,
+  SURFACE_MORPH_MS,
+  buildMorphableHemisphereGeometries,
+  getOpenHemiOffset,
+  getOrComputeMeshBuffers,
+  getViewPosition,
   type BrainViewPreset,
 } from "@/lib/brain-geometry";
 import {
   VERTEX_COUNT,
+  applySulcalShading,
   fillInterpolatedColors,
   srgbToLinear,
   type ColorScale,
 } from "@/lib/colormap";
-import type { CorticalMesh } from "@/lib/mesh";
+import type { CorticalMesh, CorticalSurfaceKind } from "@/lib/mesh";
 import { getTime, subscribe } from "@/lib/playback";
 import { timestepAt } from "@/lib/timeline";
 import type { Timestep } from "@/lib/types";
@@ -85,8 +88,37 @@ function interpolationAt(
   return { indexA: fallback, indexB: fallback, alpha: 0 };
 }
 
+function blendVertexArrays(
+  aPos: Float32Array,
+  bPos: Float32Array,
+  outPos: Float32Array,
+  aNorm: Float32Array,
+  bNorm: Float32Array,
+  outNorm: Float32Array,
+  t: number
+) {
+  const inv = 1 - t;
+  const len = outPos.length;
+  for (let i = 0; i < len; i += 3) {
+    outPos[i] = aPos[i] * inv + bPos[i] * t;
+    outPos[i + 1] = aPos[i + 1] * inv + bPos[i + 1] * t;
+    outPos[i + 2] = aPos[i + 2] * inv + bPos[i + 2] * t;
+
+    const nx = aNorm[i] * inv + bNorm[i] * t;
+    const ny = aNorm[i + 1] * inv + bNorm[i + 1] * t;
+    const nz = aNorm[i + 2] * inv + bNorm[i + 2] * t;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    outNorm[i] = nx / nLen;
+    outNorm[i + 1] = ny / nLen;
+    outNorm[i + 2] = nz / nLen;
+  }
+}
+
 function CorticalSurface({
-  mesh,
+  pialMesh,
+  inflatedMesh,
+  sulc,
+  surface,
   data,
   timesteps,
   discreteTimestepIndex,
@@ -96,7 +128,10 @@ function CorticalSurface({
   onNanCount,
   onHoverChange,
 }: {
-  mesh: CorticalMesh;
+  pialMesh: CorticalMesh;
+  inflatedMesh: CorticalMesh | null;
+  sulc: Float32Array | null;
+  surface: CorticalSurfaceKind;
   data: Float32Array;
   timesteps: readonly Timestep[];
   discreteTimestepIndex: number;
@@ -133,17 +168,42 @@ function CorticalSurface({
     to: 0,
     current: 0,
   });
+  const morphTweenRef = useRef<{
+    active: boolean;
+    startMs: number;
+    from: number;
+    to: number;
+    current: number;
+  }>({
+    active: false,
+    startMs: 0,
+    from: 0,
+    to: 0,
+    current: 0,
+  });
 
   const {
     lhCount,
-    lhPositions,
-    rhPositions,
+    pialBuf,
+    lhPos,
+    rhPos,
+    lhNorm,
+    rhNorm,
+    lhPosAttr,
+    rhPosAttr,
+    lhNormAttr,
+    rhNormAttr,
     lhGeometry,
     rhGeometry,
     lhColorAttr,
     rhColorAttr,
     linearColors,
-  } = useMemo(() => buildHemisphereGeometries(mesh), [mesh]);
+  } = useMemo(() => buildMorphableHemisphereGeometries(pialMesh), [pialMesh]);
+
+  const inflatedBuf = useMemo(
+    () => (inflatedMesh ? getOrComputeMeshBuffers(inflatedMesh) : null),
+    [inflatedMesh]
+  );
 
   useEffect(() => {
     return () => {
@@ -152,6 +212,80 @@ function CorticalSurface({
     };
   }, [lhGeometry, rhGeometry]);
 
+  const applyMorph = useCallback(
+    (morphFactor: number) => {
+      morphTweenRef.current.current = morphFactor;
+      if (!inflatedBuf || morphFactor <= 0.0001) {
+        lhPos.set(pialBuf.lhPositions);
+        rhPos.set(pialBuf.rhPositions);
+        lhNorm.set(pialBuf.lhNormals);
+        rhNorm.set(pialBuf.rhNormals);
+      } else if (morphFactor >= 0.9999) {
+        lhPos.set(inflatedBuf.lhPositions);
+        rhPos.set(inflatedBuf.rhPositions);
+        lhNorm.set(inflatedBuf.lhNormals);
+        rhNorm.set(inflatedBuf.rhNormals);
+      } else {
+        blendVertexArrays(
+          pialBuf.lhPositions,
+          inflatedBuf.lhPositions,
+          lhPos,
+          pialBuf.lhNormals,
+          inflatedBuf.lhNormals,
+          lhNorm,
+          morphFactor
+        );
+        blendVertexArrays(
+          pialBuf.rhPositions,
+          inflatedBuf.rhPositions,
+          rhPos,
+          pialBuf.rhNormals,
+          inflatedBuf.rhNormals,
+          rhNorm,
+          morphFactor
+        );
+      }
+      lhPosAttr.needsUpdate = true;
+      rhPosAttr.needsUpdate = true;
+      lhNormAttr.needsUpdate = true;
+      rhNormAttr.needsUpdate = true;
+    },
+    [
+      inflatedBuf,
+      lhNorm,
+      lhNormAttr,
+      lhPos,
+      lhPosAttr,
+      pialBuf,
+      rhNorm,
+      rhNormAttr,
+      rhPos,
+      rhPosAttr,
+    ]
+  );
+
+  useEffect(() => {
+    const target = surface === "inflated" && inflatedBuf ? 1 : 0;
+    const tw = morphTweenRef.current;
+
+    if (reducedMotion) {
+      tw.active = false;
+      applyMorph(target);
+      invalidate();
+      return;
+    }
+
+    if (Math.abs(tw.current - target) < 1e-3 && !tw.active) {
+      return;
+    }
+
+    tw.active = true;
+    tw.startMs = performance.now();
+    tw.from = tw.current;
+    tw.to = target;
+    invalidate();
+  }, [applyMorph, inflatedBuf, invalidate, reducedMotion, surface]);
+
   const applyHemisphereOffset = useCallback((offset: number) => {
     hemiTweenRef.current.current = offset;
     if (lhMeshRef.current) lhMeshRef.current.position.x = -offset;
@@ -159,7 +293,7 @@ function CorticalSurface({
   }, []);
 
   useEffect(() => {
-    const target = openHemispheres ? OPEN_HEMI_OFFSET : 0;
+    const target = openHemispheres ? getOpenHemiOffset(surface) : 0;
     const tw = hemiTweenRef.current;
 
     if (reducedMotion) {
@@ -178,22 +312,34 @@ function CorticalSurface({
     tw.from = tw.current;
     tw.to = target;
     invalidate();
-  }, [applyHemisphereOffset, invalidate, openHemispheres, reducedMotion]);
+  }, [applyHemisphereOffset, invalidate, openHemispheres, reducedMotion, surface]);
 
   useFrame(() => {
-    const tw = hemiTweenRef.current;
-    if (!tw.active) return;
+    let anyActive = false;
 
-    const elapsed = performance.now() - tw.startMs;
-    const u = Math.min(1, elapsed / PRESET_TWEEN_MS);
-    const ease = 1 - Math.pow(1 - u, 3);
-    const offset = tw.from + (tw.to - tw.from) * ease;
-    applyHemisphereOffset(offset);
-
-    if (u >= 1) {
-      tw.active = false;
+    const hemiTw = hemiTweenRef.current;
+    if (hemiTw.active) {
+      const elapsed = performance.now() - hemiTw.startMs;
+      const u = Math.min(1, elapsed / PRESET_TWEEN_MS);
+      const ease = 1 - Math.pow(1 - u, 3);
+      applyHemisphereOffset(hemiTw.from + (hemiTw.to - hemiTw.from) * ease);
+      if (u >= 1) hemiTw.active = false;
+      anyActive = true;
     }
-    invalidate();
+
+    const morphTw = morphTweenRef.current;
+    if (morphTw.active) {
+      const elapsed = performance.now() - morphTw.startMs;
+      const u = Math.min(1, elapsed / SURFACE_MORPH_MS);
+      const ease = 1 - Math.pow(1 - u, 3);
+      applyMorph(morphTw.from + (morphTw.to - morphTw.from) * ease);
+      if (u >= 1) morphTw.active = false;
+      anyActive = true;
+    }
+
+    if (anyActive) {
+      invalidate();
+    }
   });
 
   const applyForTime = useCallback(
@@ -225,6 +371,9 @@ function CorticalSurface({
         scale,
         srgbScratchRef.current
       );
+      if (sulc) {
+        applySulcalShading(srgbScratchRef.current, sulc);
+      }
       srgbToLinear(srgbScratchRef.current, linearColors);
       lhColorAttr.needsUpdate = true;
       rhColorAttr.needsUpdate = true;
@@ -244,6 +393,7 @@ function CorticalSurface({
       reducedMotion,
       rhColorAttr,
       scale,
+      sulc,
       timesteps,
     ]
   );
@@ -311,36 +461,32 @@ function CorticalSurface({
       <mesh
         ref={lhMeshRef}
         geometry={lhGeometry}
+        frustumCulled={false}
         onPointerMove={(e) =>
-          handleHemiPointerMove(e, lhMeshRef.current, lhPositions, 0, "LH")
+          handleHemiPointerMove(e, lhMeshRef.current, lhPos, 0, "LH")
         }
         onPointerOut={handlePointerOut}
       >
         <meshStandardMaterial
           vertexColors
-          roughness={0.62}
-          metalness={0.02}
+          roughness={0.42}
+          metalness={0.06}
           side={THREE.DoubleSide}
         />
       </mesh>
       <mesh
         ref={rhMeshRef}
         geometry={rhGeometry}
+        frustumCulled={false}
         onPointerMove={(e) =>
-          handleHemiPointerMove(
-            e,
-            rhMeshRef.current,
-            rhPositions,
-            lhCount,
-            "RH"
-          )
+          handleHemiPointerMove(e, rhMeshRef.current, rhPos, lhCount, "RH")
         }
         onPointerOut={handlePointerOut}
       >
         <meshStandardMaterial
           vertexColors
-          roughness={0.62}
-          metalness={0.02}
+          roughness={0.42}
+          metalness={0.06}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -350,12 +496,14 @@ function CorticalSurface({
 
 function CameraController({
   preset,
+  surface,
   presetNonce,
   reducedMotion,
   autoOrbit,
   onUserInteract,
 }: {
   preset: BrainViewPreset;
+  surface: CorticalSurfaceKind;
   presetNonce: number;
   reducedMotion: boolean;
   autoOrbit: boolean;
@@ -399,7 +547,7 @@ function CameraController({
   }, [autoOrbit, invalidate]);
 
   useEffect(() => {
-    const pos = VIEW_POSITIONS[preset];
+    const pos = getViewPosition(preset, surface);
     const target = new THREE.Vector3(pos[0], pos[1], pos[2]);
 
     if (!mountedRef.current || reducedMotion) {
@@ -423,7 +571,7 @@ function CameraController({
       to: target,
     };
     invalidate();
-  }, [camera, invalidate, preset, presetNonce, reducedMotion]);
+  }, [camera, invalidate, preset, presetNonce, reducedMotion, surface]);
 
   useFrame(() => {
     const tw = tweenRef.current;
@@ -476,14 +624,17 @@ function CameraController({
       autoRotate={autoOrbit}
       autoRotateSpeed={AUTO_ORBIT_SPEED}
       enablePan={false}
-      minDistance={150}
-      maxDistance={640}
+      minDistance={125}
+      maxDistance={560}
     />
   );
 }
 
 export interface BrainCanvasProps {
-  mesh: CorticalMesh;
+  pialMesh: CorticalMesh;
+  inflatedMesh: CorticalMesh | null;
+  sulc: Float32Array | null;
+  surface: CorticalSurfaceKind;
   data: Float32Array;
   timesteps: readonly Timestep[];
   discreteTimestepIndex: number;
@@ -499,7 +650,10 @@ export interface BrainCanvasProps {
 }
 
 export default function BrainCanvas({
-  mesh,
+  pialMesh,
+  inflatedMesh,
+  sulc,
+  surface,
   data,
   timesteps,
   discreteTimestepIndex,
@@ -542,30 +696,33 @@ export default function BrainCanvas({
         fov: 38,
         near: 1,
         far: 2000,
-        position: VIEW_POSITIONS.left,
+        position: getViewPosition("left", "pial"),
       }}
       onCreated={handleCanvasCreated}
     >
-      {/* Porcelain cortex studio lighting tuned for warm paper light stage */}
-      <ambientLight intensity={0.48} color="#fffdf9" />
-      <hemisphereLight args={["#ffffff", "#8f88a3", 0.92]} />
+      {/* 3-point soft studio rig for sculptural gyri/sulci on porcelain cortex */}
+      <ambientLight intensity={0.26} color="#fffdf9" />
+      <hemisphereLight args={["#ffffff", "#8b8696", 0.52]} />
       <directionalLight
-        position={[150, 220, 190]}
-        intensity={1.38}
-        color="#fffdf9"
+        position={[140, 210, 175]}
+        intensity={1.45}
+        color="#fffdf8"
       />
       <directionalLight
-        position={[-170, -40, -140]}
+        position={[-185, 25, -110]}
+        intensity={0.55}
+        color="#e3ecf7"
+      />
+      <directionalLight
+        position={[-40, 155, -220]}
         intensity={0.72}
-        color="#dce9f8"
-      />
-      <directionalLight
-        position={[0, 40, 240]}
-        intensity={0.38}
         color="#ffffff"
       />
       <CorticalSurface
-        mesh={mesh}
+        pialMesh={pialMesh}
+        inflatedMesh={inflatedMesh}
+        sulc={sulc}
+        surface={surface}
         data={data}
         timesteps={timesteps}
         discreteTimestepIndex={discreteTimestepIndex}
@@ -577,6 +734,7 @@ export default function BrainCanvas({
       />
       <CameraController
         preset={viewPreset}
+        surface={surface}
         presetNonce={presetNonce}
         reducedMotion={reducedMotion}
         autoOrbit={autoOrbit}

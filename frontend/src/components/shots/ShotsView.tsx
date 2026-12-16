@@ -130,13 +130,8 @@ export function ShotsView() {
       <header className="flex flex-col gap-3 border-b border-[var(--hairline)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline gap-3">
-            <h1 className="type-display text-text">
-              Shot{" "}
-              <span className="font-script text-[44px] font-bold text-teal-ink">
-                breakdown
-              </span>
-            </h1>
-            <span className="type-mono rounded-full bg-tint-mint px-2.5 py-0.5 text-teal-ink">
+            <h1 className="type-display text-text">Shot breakdown</h1>
+            <span className="font-mono text-[12px] tabular-nums text-text-muted">
               {shots.length} {shots.length === 1 ? "shot" : "shots"}
             </span>
           </div>
@@ -146,14 +141,12 @@ export function ShotsView() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {sources.map((src) => (
             <span
               key={src}
-              className={`inline-flex items-center rounded-full px-3 py-0.5 font-mono text-[11px] font-medium ${
-                src === "ffmpeg-fallback"
-                  ? "border border-danger/40 bg-tint-peach text-danger"
-                  : "bg-tint-mint text-teal-ink"
+              className={`font-mono text-[12px] ${
+                src === "ffmpeg-fallback" ? "text-danger" : "text-text-secondary"
               }`}
             >
               {src}
@@ -165,7 +158,7 @@ export function ShotsView() {
       {isFallback && fallbackErrors.length > 0 && (
         <div
           role="status"
-          className="rounded-[18px] border border-danger/40 bg-tint-peach p-4 text-[12.5px]"
+          className="rounded-[14px] border border-danger/40 bg-surface-warn p-4 text-[12.5px]"
         >
           <p className="font-semibold text-danger">
             Shot detection fell back to ffmpeg-fallback
@@ -180,12 +173,12 @@ export function ShotsView() {
         </div>
       )}
 
-      {/* Desktop editorial table inside luminous card */}
-      <div className="hidden overflow-hidden rounded-[24px] border border-[var(--hairline)] bg-surface-1 shadow-warm md:block">
+      {/* Desktop editorial table */}
+      <div className="hidden overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 shadow-warm md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
-              <tr className="border-b border-[var(--hairline)] bg-surface-2/55 text-[12px] text-text-secondary">
+              <tr className="border-b border-[var(--hairline)] bg-surface-2/50 text-[12px] text-text-secondary">
                 <th className="py-3 pr-4 pl-5 font-semibold"># / ID</th>
                 <th className="py-3 pr-4 font-semibold">Keyframe</th>
                 <th className="py-3 pr-4 font-semibold">Start – End</th>
@@ -206,7 +199,7 @@ export function ShotsView() {
                 return (
                   <tr
                     key={shot.id}
-                    className="group transition-colors duration-150 hover:bg-tint-sky/30 motion-reduce:transition-none"
+                    className="group transition-colors duration-150 hover:bg-surface-2/50 motion-reduce:transition-none"
                   >
                     <td className="py-3 pr-4 pl-5 align-middle font-mono tabular-nums">
                       <Link
@@ -244,10 +237,10 @@ export function ShotsView() {
                       <Link href={href} className="block">
                         {shot.production_label ? (
                           <div className="flex items-baseline gap-2">
-                            <span className="rounded-full bg-tint-lavender px-2.5 py-0.5 text-[12px] font-medium text-violet">
+                            <span className="text-[12.5px] font-medium text-text">
                               {shot.production_label}
                             </span>
-                            <span className="font-mono text-[11px] tabular-nums text-text-secondary">
+                            <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
                               {shot.label_confidence.toFixed(2)}
                             </span>
                           </div>
@@ -261,10 +254,10 @@ export function ShotsView() {
                     <td className="py-3 pr-4 align-middle">
                       <Link href={href} className="block">
                         <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium ${
+                          className={`font-mono text-[12px] ${
                             shot.source === "ffmpeg-fallback"
-                              ? "border border-danger/40 bg-tint-peach text-danger"
-                              : "bg-tint-mint text-teal-ink"
+                              ? "text-danger"
+                              : "text-text-secondary"
                           }`}
                         >
                           {shot.source}
@@ -287,7 +280,7 @@ export function ShotsView() {
       </div>
 
       {/* Mobile editorial list (390px) */}
-      <ul className="divide-y divide-[var(--hairline)] overflow-hidden rounded-[24px] border border-[var(--hairline)] bg-surface-1 px-4 shadow-warm md:hidden">
+      <ul className="divide-y divide-[var(--hairline)] overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 px-4 shadow-warm md:hidden">
         {shots.map((shot) => {
           const meanVal = shotMeans.get(shot.id) ?? null;
           const href = `/jobs/${encodedId}?t=${shot.start_s}`;
@@ -295,13 +288,13 @@ export function ShotsView() {
             <li key={shot.id}>
               <Link
                 href={href}
-                className="ui-press flex flex-col gap-2.5 py-4 transition-colors hover:bg-tint-sky/25"
+                className="ui-press flex flex-col gap-2.5 py-4 transition-colors hover:bg-surface-2/40"
               >
                 <div className="flex items-start gap-3">
                   <ShotKeyframeThumb
                     src={keyframeUrl(jobId, shot.id)}
                     alt={`Shot ${shot.index} keyframe`}
-                    className="aspect-video w-24 shrink-0 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)]"
+                    className="aspect-video w-24 shrink-0 rounded-[8px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)]"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
@@ -312,10 +305,10 @@ export function ShotsView() {
                         </span>
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10.5px] font-medium ${
+                        className={`font-mono text-[11px] ${
                           shot.source === "ffmpeg-fallback"
-                            ? "border border-danger/40 bg-tint-peach text-danger"
-                            : "bg-tint-mint text-teal-ink"
+                            ? "text-danger"
+                            : "text-text-muted"
                         }`}
                       >
                         {shot.source}
@@ -330,10 +323,10 @@ export function ShotsView() {
                     <div className="text-[12px]">
                       {shot.production_label ? (
                         <span className="text-text">
-                          <span className="rounded-full bg-tint-lavender px-2 py-0.5 text-[11px] font-medium text-violet">
+                          <span className="font-medium text-text">
                             {shot.production_label}
                           </span>{" "}
-                          <span className="font-mono tabular-nums text-text-secondary">
+                          <span className="font-mono tabular-nums text-text-muted">
                             ({shot.label_confidence.toFixed(2)})
                           </span>
                         </span>

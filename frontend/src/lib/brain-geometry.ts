@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { VERTEX_COUNT } from "./colormap";
-import type { CorticalMesh } from "./mesh";
+import type { CorticalMesh, CorticalSurfaceKind } from "./mesh";
 
 export type BrainViewPreset = "left" | "right" | "top" | "front" | "open";
 
@@ -12,29 +12,67 @@ export const VIEW_LABELS: Record<BrainViewPreset, string> = {
   open: "Open",
 };
 
-export const VIEW_POSITIONS: Record<BrainViewPreset, [number, number, number]> = {
-  left: [-275, 0, 0],
-  right: [275, 0, 0],
-  top: [0, 275, 0.1],
-  front: [0, 0, -275],
-  open: [0, 270, -254],
+export const SURFACE_LABELS: Record<CorticalSurfaceKind, string> = {
+  pial: "Pial",
+  inflated: "Inflated",
 };
+
+/** Camera positions tuned for anatomical pial fsaverage5 so the brain fills the hero stage. */
+export const PIAL_VIEW_POSITIONS: Record<
+  BrainViewPreset,
+  [number, number, number]
+> = {
+  left: [-232, 14, 0],
+  right: [232, 14, 0],
+  top: [0, 238, 0.1],
+  front: [0, 10, -238],
+  open: [0, 205, -205],
+};
+
+/** Camera positions scaled for the larger inflated surface. */
+export const INFLATED_VIEW_POSITIONS: Record<
+  BrainViewPreset,
+  [number, number, number]
+> = {
+  left: [-288, 16, 0],
+  right: [288, 16, 0],
+  top: [0, 294, 0.1],
+  front: [0, 12, -294],
+  open: [0, 272, -256],
+};
+
+/** Backwards-compatible alias pointing to default pial view positions. */
+export const VIEW_POSITIONS = PIAL_VIEW_POSITIONS;
 
 export const SNAPSHOT_VIEW_POSITIONS: Record<
   BrainViewPreset,
   [number, number, number]
 > = {
-  left: [-335, 0, 0],
-  right: [335, 0, 0],
-  top: [0, 335, 0.1],
-  front: [0, 0, -335],
-  open: [0, 295, -280],
+  left: [-258, 14, 0],
+  right: [258, 14, 0],
+  top: [0, 264, 0.1],
+  front: [0, 10, -264],
+  open: [0, 224, -220],
 };
 
+export function getViewPosition(
+  preset: BrainViewPreset,
+  surface: CorticalSurfaceKind
+): [number, number, number] {
+  return surface === "inflated"
+    ? INFLATED_VIEW_POSITIONS[preset]
+    : PIAL_VIEW_POSITIONS[preset];
+}
+
+export function getOpenHemiOffset(surface: CorticalSurfaceKind): number {
+  return surface === "inflated" ? 48 : 34;
+}
+
 export const MESH_ROTATION: [number, number, number] = [-Math.PI / 2, 0, 0];
-export const OPEN_HEMI_OFFSET = 52;
+export const OPEN_HEMI_OFFSET = 34;
 export const PRESET_TWEEN_MS = 600;
-export const AUTO_ORBIT_SPEED = 0.65;
+export const SURFACE_MORPH_MS = 600;
+export const AUTO_ORBIT_SPEED = 0.55;
 
 export function detectWebGLSupport(): boolean {
   if (typeof window === "undefined") return true;
@@ -79,7 +117,7 @@ export function normalizeViewPreset(view?: string): BrainViewPreset {
   return "left";
 }
 
-interface CachedNormals {
+export interface CachedNormals {
   lhPositions: Float32Array;
   rhPositions: Float32Array;
   lhFaces: Uint16Array;
@@ -90,7 +128,7 @@ interface CachedNormals {
 
 const normalsCache = new WeakMap<CorticalMesh, CachedNormals>();
 
-function getOrComputeMeshBuffers(mesh: CorticalMesh): CachedNormals {
+export function getOrComputeMeshBuffers(mesh: CorticalMesh): CachedNormals {
   const existing = normalsCache.get(mesh);
   if (existing) return existing;
 
@@ -137,7 +175,7 @@ function getOrComputeMeshBuffers(mesh: CorticalMesh): CachedNormals {
   return cached;
 }
 
-/** Builds LH and RH Three.js BufferGeometries sharing precomputed normals. */
+/** Builds static LH and RH Three.js BufferGeometries sharing precomputed normals. */
 export function buildHemisphereGeometries(mesh: CorticalMesh) {
   const lhCount = mesh.metadata.lh_count;
   const rhCount = mesh.metadata.rh_count;
@@ -181,6 +219,66 @@ export function buildHemisphereGeometries(mesh: CorticalMesh) {
     lhCount,
     lhPositions: cached.lhPositions,
     rhPositions: cached.rhPositions,
+    lhGeometry,
+    rhGeometry,
+    lhColorAttr,
+    rhColorAttr,
+    linearColors,
+  };
+}
+
+/**
+ * Builds mutable LH and RH BufferGeometries suitable for smooth 60fps morphing
+ * between pial (t=0) and inflated (t=1) surfaces sharing identical topology.
+ */
+export function buildMorphableHemisphereGeometries(pialMesh: CorticalMesh) {
+  const lhCount = pialMesh.metadata.lh_count;
+  const rhCount = pialMesh.metadata.rh_count;
+  const pialBuf = getOrComputeMeshBuffers(pialMesh);
+
+  const lhPos = new Float32Array(pialBuf.lhPositions);
+  const rhPos = new Float32Array(pialBuf.rhPositions);
+  const lhNorm = new Float32Array(pialBuf.lhNormals);
+  const rhNorm = new Float32Array(pialBuf.rhNormals);
+
+  const lhPosAttr = new THREE.BufferAttribute(lhPos, 3);
+  const rhPosAttr = new THREE.BufferAttribute(rhPos, 3);
+  const lhNormAttr = new THREE.BufferAttribute(lhNorm, 3);
+  const rhNormAttr = new THREE.BufferAttribute(rhNorm, 3);
+
+  const linearColors = new Float32Array(VERTEX_COUNT * 3);
+  const lhColorAttr = new THREE.BufferAttribute(
+    linearColors.subarray(0, lhCount * 3),
+    3
+  );
+  const rhColorAttr = new THREE.BufferAttribute(
+    linearColors.subarray(lhCount * 3, (lhCount + rhCount) * 3),
+    3
+  );
+
+  const lhGeometry = new THREE.BufferGeometry();
+  lhGeometry.setAttribute("position", lhPosAttr);
+  lhGeometry.setAttribute("normal", lhNormAttr);
+  lhGeometry.setIndex(new THREE.BufferAttribute(pialBuf.lhFaces, 1));
+  lhGeometry.setAttribute("color", lhColorAttr);
+
+  const rhGeometry = new THREE.BufferGeometry();
+  rhGeometry.setAttribute("position", rhPosAttr);
+  rhGeometry.setAttribute("normal", rhNormAttr);
+  rhGeometry.setIndex(new THREE.BufferAttribute(pialBuf.rhFaces, 1));
+  rhGeometry.setAttribute("color", rhColorAttr);
+
+  return {
+    lhCount,
+    pialBuf,
+    lhPos,
+    rhPos,
+    lhNorm,
+    rhNorm,
+    lhPosAttr,
+    rhPosAttr,
+    lhNormAttr,
+    rhNormAttr,
     lhGeometry,
     rhGeometry,
     lhColorAttr,

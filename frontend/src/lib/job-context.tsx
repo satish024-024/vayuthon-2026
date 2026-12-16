@@ -19,7 +19,7 @@ import {
   getVertices,
 } from "./api";
 import { COPY } from "./copy";
-import { loadCorticalMesh } from "./mesh";
+import { loadCorticalMesh, loadSulcalDepth } from "./mesh";
 import type { Analysis, Recommendation, SignalSummary } from "./types";
 
 export type VerticesState =
@@ -81,8 +81,10 @@ export function JobProvider({
 
         if (data.status === "completed") {
           if (data.neural.status === "completed") {
-            // Warm the static cortical mesh cache in parallel with signal & recs.
-            void loadCorticalMesh().catch(() => undefined);
+            // Warm the static cortical mesh & sulcal caches in parallel with signal & recs.
+            void loadCorticalMesh("pial").catch(() => undefined);
+            void loadSulcalDepth().catch(() => undefined);
+            void loadCorticalMesh("inflated").catch(() => undefined);
           }
           const [recs, sig] = await Promise.all([
             getRecommendations(jobId).catch(() => [] as Recommendation[]),

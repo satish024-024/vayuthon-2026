@@ -20,11 +20,10 @@
     --text-muted: #5e5970;
     --accent: #c73c41;
     --coral: #c73c41;
-    --violet: #5a3fd6;
-    --accent-dim: #fdebd7;
-    --neg: #0b6bcb;
+    --accent-dim: #fbf2ea;
+    --neg: #1d6fa5;
     --danger: #b52c2e;
-    --ok: #007a70;
+    --ok: #1f7a5a;
   }
 
   html,

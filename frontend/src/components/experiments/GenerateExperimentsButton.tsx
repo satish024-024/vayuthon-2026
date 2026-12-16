@@ -29,8 +29,8 @@ export function GenerateExperimentsButton({
   const toneClass = isGenerating
     ? "min-w-[254px] sm:min-w-[280px] cursor-wait border-[var(--border)] bg-surface-1 text-text px-5 shadow-warm"
     : isDone
-      ? "min-w-[216px] border-teal/45 bg-tint-mint text-teal-ink px-5"
-      : "min-w-[186px] border-transparent bg-coral text-surface-1 hover:bg-[#EB4C51] px-5 shadow-sm active:scale-[0.96]";
+      ? "min-w-[216px] border-ok/40 bg-surface-1 text-ok px-5"
+      : "min-w-[186px] border-transparent bg-coral text-surface-1 hover:bg-coral-hover px-5 shadow-xs active:scale-[0.96]";
 
   return (
     <button

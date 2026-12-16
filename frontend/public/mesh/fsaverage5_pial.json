@@ -1,0 +1,14 @@
+{
+  "vertices": 20484,
+  "faces": 40960,
+  "lh_count": 10242,
+  "rh_count": 10242,
+  "positions_offset": 0,
+  "faces_offset": 245808,
+  "source": "nilearn fsaverage5 pial",
+  "translate_x": 0.0,
+  "center_offset_yz": [
+    -17.767963409423828,
+    15.40934944152832
+  ]
+}

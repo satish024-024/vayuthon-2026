@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<
     return (
       <div
         role="alert"
-        className="flex flex-col justify-center gap-2.5 rounded-[24px] border border-danger/40 bg-tint-peach p-4 text-[13px]"
+        className="flex flex-col justify-center gap-2.5 rounded-[14px] border border-danger/40 bg-surface-warn p-4 text-[13px]"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-danger uppercase">

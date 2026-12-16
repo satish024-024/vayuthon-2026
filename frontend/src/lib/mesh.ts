@@ -3,6 +3,8 @@ export const EXPECTED_FACES = 40960;
 export const EXPECTED_LH_COUNT = 10242;
 export const EXPECTED_RH_COUNT = 10242;
 
+export type CorticalSurfaceKind = "pial" | "inflated";
+
 export class MeshLoadError extends Error {
   public readonly reason: string;
 
@@ -178,30 +180,37 @@ export function validateAndParseMesh(
 }
 
 const meshCache = new Map<string, Promise<CorticalMesh>>();
+const sulcCache = new Map<string, Promise<Float32Array | null>>();
 
 /**
- * Fetches and validates the fsaverage5 inflated mesh assets from public/mesh.
- * Caches successful loads per basePath; failed loads clear the cache entry.
+ * Fetches and validates an fsaverage5 mesh asset ("pial" or "inflated") from public/mesh.
+ * Caches successful loads per basePath + surface; failed loads clear the cache entry.
  */
-export function loadCorticalMesh(basePath = "/mesh"): Promise<CorticalMesh> {
-  const existing = meshCache.get(basePath);
+export function loadCorticalMesh(
+  surface: CorticalSurfaceKind = "pial",
+  basePath = "/mesh"
+): Promise<CorticalMesh> {
+  const key = `${basePath}:${surface}`;
+  const existing = meshCache.get(key);
   if (existing) return existing;
+
+  const stem = surface === "inflated" ? "fsaverage5_inflated" : "fsaverage5_pial";
 
   const promise = (async () => {
     try {
       const [metaRes, binRes] = await Promise.all([
-        fetch(`${basePath}/fsaverage5_inflated.json`, { cache: "force-cache" }),
-        fetch(`${basePath}/fsaverage5_inflated.bin`, { cache: "force-cache" }),
+        fetch(`${basePath}/${stem}.json`, { cache: "force-cache" }),
+        fetch(`${basePath}/${stem}.bin`, { cache: "force-cache" }),
       ]);
 
       if (!metaRes.ok) {
         throw new MeshLoadError(
-          `HTTP ${metaRes.status} loading fsaverage5_inflated.json`
+          `HTTP ${metaRes.status} loading ${stem}.json`
         );
       }
       if (!binRes.ok) {
         throw new MeshLoadError(
-          `HTTP ${binRes.status} loading fsaverage5_inflated.bin`
+          `HTTP ${binRes.status} loading ${stem}.bin`
         );
       }
 
@@ -212,7 +221,7 @@ export function loadCorticalMesh(basePath = "/mesh"): Promise<CorticalMesh> {
 
       return validateAndParseMesh(metaJson, binBuf);
     } catch (err) {
-      meshCache.delete(basePath);
+      meshCache.delete(key);
       if (err instanceof MeshLoadError) {
         throw err;
       }
@@ -222,11 +231,42 @@ export function loadCorticalMesh(basePath = "/mesh"): Promise<CorticalMesh> {
     }
   })();
 
-  meshCache.set(basePath, promise);
+  meshCache.set(key, promise);
   return promise;
 }
 
-/** Clears the cached cortical mesh (useful in tests). */
+/**
+ * Optionally fetches fsaverage5 sulcal depth (20484 float32s, lh then rh) for
+ * anatomical gyri/sulci shading. Returns null gracefully if unavailable.
+ */
+export function loadSulcalDepth(
+  basePath = "/mesh"
+): Promise<Float32Array | null> {
+  const existing = sulcCache.get(basePath);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const res = await fetch(`${basePath}/fsaverage5_sulc.bin`, {
+        cache: "force-cache",
+      });
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength !== EXPECTED_VERTICES * Float32Array.BYTES_PER_ELEMENT) {
+        return null;
+      }
+      return new Float32Array(buf);
+    } catch {
+      return null;
+    }
+  })();
+
+  sulcCache.set(basePath, promise);
+  return promise;
+}
+
+/** Clears the cached cortical meshes (useful in tests). */
 export function clearMeshCache(): void {
   meshCache.clear();
+  sulcCache.clear();
 }

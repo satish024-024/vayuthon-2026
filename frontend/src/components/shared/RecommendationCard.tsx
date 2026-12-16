@@ -21,12 +21,12 @@ export function RecommendationCard({
   };
 
   return (
-    <article className="flex flex-col gap-2.5 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-3.5 text-[12.5px] shadow-xs">
+    <article className="flex flex-col gap-2.5 rounded-[14px] border border-[var(--hairline)] bg-surface-1 p-3.5 text-[12.5px]">
       <header className="flex items-baseline justify-between gap-2">
         <button
           type="button"
           onClick={open}
-          className="ui-squash rounded-full bg-tint-peach px-2.5 py-0.5 font-mono text-[12px] font-medium tabular-nums text-amber-ink hover:bg-amber/25"
+          className="ui-squash rounded-[8px] border border-[var(--border)] bg-surface-2 px-2 py-0.5 font-mono text-[12px] font-medium tabular-nums text-text hover:border-text/40 hover:bg-surface-1"
         >
           {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}
         </button>
@@ -47,10 +47,8 @@ export function RecommendationCard({
       <EvidenceList kind="model" items={rec.neural_signal_evidence} />
       <EvidenceList kind="hypothesis" items={[rec.possible_interpretation]} />
 
-      <div className="flex flex-col gap-1 rounded-[12px] border-l-2 border-coral bg-tint-peach/55 px-3 py-2">
-        <span className="text-[11px] font-semibold tracking-[0.04em] text-amber-ink uppercase">
-          Experiment
-        </span>
+      <div className="flex flex-col gap-1 border-l-2 border-coral pl-3 py-0.5">
+        <span className="type-micro text-text-secondary">Experiment</span>
         <p className="text-text">{rec.suggested_edit}</p>
       </div>
 

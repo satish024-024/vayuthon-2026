@@ -34,7 +34,7 @@ function StageNode({
 }) {
   if (state === "done") {
     return (
-      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-teal/50 bg-tint-mint text-teal-ink">
+      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ok/45 bg-surface-1 text-ok">
         <svg
           width="12"
           height="12"
@@ -62,14 +62,14 @@ function StageNode({
           aria-hidden="true"
           className="cutwise-pulse-ring absolute inset-0 rounded-full bg-coral/30"
         />
-        <span className="relative h-2.5 w-2.5 rounded-full bg-coral ring-4 ring-tint-peach" />
+        <span className="relative h-2.5 w-2.5 rounded-full bg-coral ring-4 ring-surface-warn" />
       </span>
     );
   }
 
   if (state === "failed") {
     return (
-      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-danger bg-tint-peach text-danger">
+      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-danger bg-surface-warn text-danger">
         <svg
           width="10"
           height="10"
@@ -110,10 +110,10 @@ function WorkspaceSkeleton() {
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-[24px] border border-[var(--hairline)] bg-surface-1 shadow-warm">
-        <div className="grid grid-cols-1 divide-y divide-[var(--hairline)] lg:grid-cols-[24fr_52fr_24fr] lg:divide-x lg:divide-y-0">
+      <div className="overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 shadow-warm">
+        <div className="grid grid-cols-1 divide-y divide-[var(--hairline)] lg:grid-cols-[21fr_58fr_21fr] lg:divide-x lg:divide-y-0">
           <div className="flex flex-col gap-3 p-4">
-            <div className="cutwise-shimmer aspect-video w-full rounded-[12px] bg-surface-2" />
+            <div className="cutwise-shimmer aspect-video w-full rounded-[10px] bg-surface-2" />
             <div className="flex gap-2">
               <div className="cutwise-shimmer h-7 w-14 rounded-full bg-surface-2" />
               <div className="cutwise-shimmer h-7 w-10 rounded-full bg-surface-2" />
@@ -122,7 +122,7 @@ function WorkspaceSkeleton() {
             <div className="cutwise-shimmer h-3 w-3/4 rounded-full bg-surface-2" />
           </div>
 
-          <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 bg-tint-sky/25 p-6">
+          <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 bg-surface-2/40 p-6">
             <div className="cutwise-shimmer h-28 w-36 rounded-full bg-surface-2" />
             <div className="cutwise-shimmer h-3 w-44 rounded-full bg-surface-2" />
           </div>
@@ -216,13 +216,8 @@ export function ProgressView() {
 
       <header className="flex flex-col gap-2 border-b border-[var(--hairline)] pb-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="type-display text-text">
-            Analysis{" "}
-            <span className="font-script text-[44px] font-bold text-coral">
-              progress
-            </span>
-          </h1>
-          <span className="type-mono rounded-full bg-surface-2 px-3 py-0.5 text-text-secondary">
+          <h1 className="type-display text-text">Analysis progress</h1>
+          <span className="font-mono text-[12px] tabular-nums text-text-muted">
             {analysis.job_id}
           </span>
         </div>
@@ -236,7 +231,7 @@ export function ProgressView() {
       {isFailed && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-[24px] border border-danger/40 bg-tint-peach p-5"
+          className="flex flex-col gap-3 rounded-[18px] border border-danger/40 bg-surface-warn p-5"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-[14px] font-semibold text-danger">
@@ -269,7 +264,7 @@ export function ProgressView() {
 
       <ol
         aria-label="Processing pipeline stages"
-        className="flex flex-col rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm"
+        className="flex flex-col rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm"
       >
         {CONTRACT_STAGES.map((stage, idx) => {
           const isCurrent = !isFailed && stage === currentStatus;
@@ -284,7 +279,7 @@ export function ProgressView() {
                 <span
                   aria-hidden="true"
                   className={`absolute top-6 bottom-0 left-[11px] w-px ${
-                    isDone ? "bg-teal/55" : "bg-[var(--hairline)]"
+                    isDone ? "bg-ok/50" : "bg-[var(--hairline)]"
                   }`}
                 />
               ) : null}
@@ -292,8 +287,8 @@ export function ProgressView() {
               <StageNode state={nodeState} />
 
               <div
-                className={`flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[12px] px-3 py-1.5 transition-colors duration-200 motion-reduce:transition-none ${
-                  isCurrent ? "bg-tint-peach/65" : ""
+                className={`flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[10px] px-3 py-1.5 transition-colors duration-200 motion-reduce:transition-none ${
+                  isCurrent ? "bg-surface-warn" : ""
                 }`}
               >
                 <div className="flex flex-col gap-0.5">
@@ -326,7 +321,7 @@ export function ProgressView() {
         {isFailed ? (
           <li className="relative flex gap-4 pt-1">
             <StageNode state="failed" />
-            <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[12px] bg-tint-peach px-3 py-1.5">
+            <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[10px] bg-surface-warn px-3 py-1.5">
               <span className="text-[14px] font-semibold text-danger">
                 {STAGE_LABELS.failed}
               </span>
@@ -343,7 +338,7 @@ export function ProgressView() {
             {analysis.stage_errors.map((err, idx) => (
               <li
                 key={`${err.stage}-${idx}`}
-                className="rounded-[12px] bg-tint-peach px-3 py-2 font-mono text-[12px] text-danger"
+                className="rounded-[10px] bg-surface-warn px-3 py-2 font-mono text-[12px] text-danger"
               >
                 <span className="font-semibold">{err.stage}:</span> {err.error}
               </li>

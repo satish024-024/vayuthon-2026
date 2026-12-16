@@ -154,7 +154,7 @@ export function VertexStrip({
   return (
     <div className="flex flex-col gap-2">
       {reason ? (
-        <div className="rounded-[12px] border border-danger/40 bg-tint-peach px-3 py-2 text-[12px] text-danger">
+        <div className="rounded-[10px] border border-danger/40 bg-surface-warn px-3 py-2 text-[12px] text-danger">
           {reason}
         </div>
       ) : null}

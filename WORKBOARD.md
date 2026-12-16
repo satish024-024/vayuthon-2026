@@ -14,4 +14,5 @@
 | Same-video TRIBE job | Colab | data/jobs demo | pending |
 | Kaggle backup | Luffy | — | parked by Satish 16 Dec |
 | Task E1 E2E + robustness + runbook | agy | scripts/e2e_check.py, docs/RUNBOOK.md, frontend error boundaries | done, 7/7 e2e + build/lint/test/check:copy |
-| Light neuro redesign + audit + motion + perf | agy (UI lead) | frontend/** | done, lint/29 tests/check:copy/build/31 pytest/7 e2e + 1280+390 shots |
+| Light neuro redesign + audit + motion + perf | agy (UI lead) | frontend/** | superseded by v2 de-slop + pial brain |
+| V2 de-slop + TRIBE-level pial brain | agy (UI/3D lead) | DESIGN.md, scripts/export_fsaverage5_mesh.py, frontend/** | in_progress |

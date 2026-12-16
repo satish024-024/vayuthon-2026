@@ -7,6 +7,7 @@ import type { HoverVertexInfo } from "@/components/workspace/BrainCanvas";
 import { SegmentedPill } from "@/components/workspace/SegmentedPill";
 import { VertexStrip } from "@/components/workspace/VertexStrip";
 import {
+  SURFACE_LABELS,
   VIEW_LABELS,
   detectWebGLSupport,
   formatScaleValue,
@@ -20,7 +21,13 @@ import {
 } from "@/lib/colormap";
 import { COPY } from "@/lib/copy";
 import { useJob, useVertices } from "@/lib/job-context";
-import { MeshLoadError, loadCorticalMesh, type CorticalMesh } from "@/lib/mesh";
+import {
+  MeshLoadError,
+  loadCorticalMesh,
+  loadSulcalDepth,
+  type CorticalMesh,
+  type CorticalSurfaceKind,
+} from "@/lib/mesh";
 import { getTime, subscribe, usePlayhead } from "@/lib/playback";
 import { fmtTime, timestepAt, type TimestepMatch } from "@/lib/timeline";
 import type { Timestep } from "@/lib/types";
@@ -79,16 +86,16 @@ function ColorBarCanvas() {
     offCtx.putImageData(img, 0, 0);
 
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(offscreen, 0, 0, LUT_SIZE, 8);
+    ctx.drawImage(offscreen, 0, 0, LUT_SIZE, 6);
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
       width={LUT_SIZE}
-      height={8}
-      className="block h-2 w-full rounded-full ring-1 ring-[var(--hairline)]"
-      aria-label="Signed diverging colour scale from teal-blue negative to porcelain neutral to hot-metal positive predicted fMRI response"
+      height={6}
+      className="block h-1.5 w-full rounded-full ring-1 ring-[var(--hairline)]"
+      aria-label="Signed diverging colour scale from slate-blue negative to porcelain neutral to hot-metal positive predicted fMRI response"
     />
   );
 }
@@ -112,52 +119,52 @@ function CorticalLegend({
   const limitStr = formatScaleValue(scale.limit);
 
   return (
-    <div className="flex flex-col gap-1.5 border-t border-[var(--hairline)] pt-2.5 text-[12px] text-text-secondary">
+    <div className="flex flex-col gap-1 pt-1 text-[12px] text-text-secondary">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-sky px-2.5 py-0.5 text-[12px] font-medium text-text">
+        <div className="flex flex-wrap items-baseline gap-2.5 font-mono text-[12px] tabular-nums text-text">
+          <span>
             {ts
-              ? `t${ts.index} · [${fmtTime(ts.start_s)}, ${fmtTime(ts.end_s)})`
+              ? `t${ts.index} · ${fmtTime(ts.start_s)}–${fmtTime(ts.end_s)}`
               : "timestep unavailable"}
           </span>
           {timestepMatch.clamped ? (
-            <span className="rounded-full bg-tint-peach px-2 py-0.5 text-[11px] font-medium text-amber-ink">
+            <span className="text-[11px] text-amber-ink">
               clamped ({timestepMatch.clamped})
             </span>
           ) : null}
         </div>
 
-        <div className="flex flex-col items-stretch gap-1">
+        <div className="flex flex-col items-stretch gap-0.5">
           <div className="relative flex items-center">
-            <div className="w-48 sm:w-56">
+            <div className="w-44 sm:w-52">
               <ColorBarCanvas />
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-text/65"
+              className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 bg-text/55"
             />
           </div>
-          <div className="flex items-center justify-between font-mono text-[11px] text-text-secondary tabular-nums">
-            <span className="text-teal-ink">−{limitStr}</span>
+          <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-text-secondary">
+            <span className="text-neg">−{limitStr}</span>
             <span>0</span>
             <span className="text-coral">+{limitStr}</span>
           </div>
         </div>
       </div>
 
-      <details className="group text-[12px] text-text-muted">
+      <details className="group text-[11.5px] text-text-muted">
         <summary className="cursor-pointer list-none select-none hover:text-text">
-          <span className="font-mono text-[11px] tabular-nums">
+          <span className="font-mono tabular-nums">
             Signed p98 (±{limitStr}) · TRIBE v2 units · 1 s interpolated
           </span>
-          <span className="ml-2 text-[11px] font-medium text-sky-ink underline decoration-dotted underline-offset-2 group-open:hidden">
-            Notes
+          <span className="ml-2 font-medium text-text-secondary underline decoration-[var(--border)] underline-offset-2 group-open:hidden">
+            Scale details
           </span>
-          <span className="ml-2 hidden text-[11px] font-medium text-sky-ink underline decoration-dotted underline-offset-2 group-open:inline">
-            Hide notes
+          <span className="ml-2 hidden font-medium text-text-secondary underline decoration-[var(--border)] underline-offset-2 group-open:inline">
+            Hide details
           </span>
         </summary>
-        <div className="mt-1.5 space-y-1 rounded-[12px] bg-surface-2/70 p-2.5 text-[12px] leading-snug text-text-secondary">
+        <div className="mt-1.5 space-y-1 rounded-[10px] border border-[var(--hairline)] bg-surface-1 px-3 py-2 text-[11.5px] leading-snug text-text-secondary">
           <p>
             Interpolated between 1 s model timesteps (exact at bin centers) ·{" "}
             {COPY.unitText}
@@ -175,7 +182,12 @@ function CorticalLegend({
 
 type MeshLoadState =
   | { status: "loading" }
-  | { status: "ready"; mesh: CorticalMesh }
+  | {
+      status: "ready";
+      pialMesh: CorticalMesh;
+      inflatedMesh: CorticalMesh | null;
+      sulc: Float32Array | null;
+    }
   | { status: "error"; reason: string };
 
 export function BrainViewer() {
@@ -189,6 +201,7 @@ export function BrainViewer() {
   });
   const [webglSupported, setWebglSupported] = useState<boolean>(true);
   const [webglLostReason, setWebglLostReason] = useState<string | null>(null);
+  const [surface, setSurface] = useState<CorticalSurfaceKind>("pial");
   const [viewPreset, setViewPreset] = useState<BrainViewPreset>("left");
   const [presetNonce, setPresetNonce] = useState(0);
   const [userInteracted, setUserInteracted] = useState(false);
@@ -220,17 +233,21 @@ export function BrainViewer() {
     setWebglSupported(detectWebGLSupport());
   }, []);
 
-  // Load cortical mesh immediately when neural analysis is completed (in parallel with vertices)
+  // Load pial surface + sulcal depth + inflated morph target in parallel
   const neuralCompleted = analysis?.neural.status === "completed";
   useEffect(() => {
     if (!neuralCompleted) return;
     let cancelled = false;
     setMeshState({ status: "loading" });
 
-    loadCorticalMesh()
-      .then((mesh) => {
+    Promise.all([
+      loadCorticalMesh("pial"),
+      loadSulcalDepth().catch(() => null),
+      loadCorticalMesh("inflated").catch(() => null),
+    ])
+      .then(([pialMesh, sulc, inflatedMesh]) => {
         if (!cancelled) {
-          setMeshState({ status: "ready", mesh });
+          setMeshState({ status: "ready", pialMesh, inflatedMesh, sulc });
         }
       })
       .catch((err) => {
@@ -278,31 +295,43 @@ export function BrainViewer() {
     setPresetNonce((n) => n + 1);
   }
 
+  function selectSurface(next: CorticalSurfaceKind) {
+    setUserInteracted(true);
+    setSurface(next);
+  }
+
+  const inflatedAvailable =
+    meshState.status === "ready" && meshState.inflatedMesh !== null;
+
   return (
     <section
       aria-label="Predicted cortical response viewer"
-      className="flex h-full flex-col justify-between gap-2.5 px-3 py-3 lg:px-5 lg:py-4"
+      className="flex h-full flex-col justify-between gap-2 px-3 py-2.5 lg:px-5 lg:py-3"
     >
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+      <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between xl:gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h1 className="type-title text-text">
-              Predicted{" "}
-              <span className="font-script text-[24px] font-bold text-coral">
-                fMRI
-              </span>{" "}
-              response
-            </h1>
-            <span className="rounded-full bg-tint-lavender px-2 py-0.5 font-mono text-[11px] font-medium text-violet">
-              fsaverage5
-            </span>
-          </div>
-          <p className="mt-0.5 text-[12px] leading-snug text-text-secondary">
+          <h1 className="text-[15px] font-semibold tracking-[-0.015em] text-text">
+            Predicted fMRI response
+          </h1>
+          <p className="text-[12px] leading-snug text-text-secondary">
             {COPY.brainAlwaysOnLabel}
           </p>
         </div>
 
-        <div className="shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <SegmentedPill
+            ariaLabel="Cortical surface"
+            size="sm"
+            disabled={!inflatedAvailable}
+            value={surface}
+            onChange={selectSurface}
+            options={(Object.keys(SURFACE_LABELS) as CorticalSurfaceKind[]).map(
+              (kind) => ({
+                value: kind,
+                label: SURFACE_LABELS[kind],
+              })
+            )}
+          />
           <SegmentedPill
             ariaLabel="View presets"
             size="sm"
@@ -334,14 +363,14 @@ export function BrainViewer() {
           {neuralStageErrors.map((se, idx) => (
             <p
               key={`${se.stage}-${idx}`}
-              className="rounded-[12px] border border-[var(--hairline)] bg-surface-1 px-3 py-2 font-mono text-[12px] text-text-secondary"
+              className="rounded-[10px] border border-[var(--hairline)] bg-surface-1 px-3 py-2 font-mono text-[12px] text-text-secondary"
             >
               {se.stage}: {se.error}
             </p>
           ))}
         </div>
       ) : verticesState.status !== "ready" || !scale ? (
-        <div className="flex min-h-[300px] flex-1 items-center justify-center rounded-[24px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary shadow-warm">
+        <div className="flex min-h-[320px] flex-1 items-center justify-center rounded-[20px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary">
           Loading vertex predictions...
         </div>
       ) : meshState.status === "error" ||
@@ -352,7 +381,7 @@ export function BrainViewer() {
           <div className="flex flex-col gap-3">
             <div
               role="status"
-              className="rounded-[12px] border border-danger/40 bg-tint-peach px-3 py-2 text-[12px] text-danger"
+              className="rounded-[10px] border border-danger/35 bg-surface-1 px-3 py-2 text-[12px] text-danger"
             >
               {meshState.status === "error"
                 ? COPY.fallbackReasons.meshLoadFailed(meshState.reason)
@@ -374,27 +403,30 @@ export function BrainViewer() {
           />
         </div>
       ) : meshState.status === "loading" ? (
-        <div className="flex min-h-[300px] flex-1 items-center justify-center rounded-[24px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary shadow-warm">
+        <div className="flex min-h-[320px] flex-1 items-center justify-center rounded-[20px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary">
           Loading fsaverage5 mesh...
         </div>
       ) : (
-        /* Tier A: Porcelain 3D cortical surface on warm light stage */
+        /* Tier A: Hero pial/inflated cortical surface on quiet warm studio stage */
         <>
           <div
-            className="relative h-[260px] min-h-[260px] w-full flex-none overflow-hidden rounded-[24px] border border-[var(--hairline)] shadow-warm sm:h-[320px] sm:min-h-[320px] lg:h-auto lg:min-h-[210px] lg:flex-1"
+            className="relative h-[300px] min-h-[300px] w-full flex-none overflow-hidden rounded-[20px] border border-[var(--hairline)] sm:h-[360px] sm:min-h-[360px] lg:h-auto lg:min-h-[360px] lg:flex-1"
             style={{
               background:
-                "radial-gradient(ellipse 72% 68% at 50% 46%, #FFFDF9 0%, #F6F0E6 68%, #ECE4D7 100%)",
+                "radial-gradient(ellipse 68% 64% at 50% 48%, #FFFDF9 0%, #F5EFE5 72%, #EDE5D8 100%)",
             }}
           >
             {/* Subtle warm studio ground ellipse beneath the cortex */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-5 left-1/2 h-8 w-52 -translate-x-1/2 rounded-full bg-[#1E1B2E]/[0.06] blur-md"
+              className="pointer-events-none absolute bottom-4 left-1/2 h-7 w-56 -translate-x-1/2 rounded-full bg-[#1B1A1F]/[0.06] blur-md"
             />
 
             <BrainCanvas
-              mesh={meshState.mesh}
+              pialMesh={meshState.pialMesh}
+              inflatedMesh={meshState.inflatedMesh}
+              sulc={meshState.sulc}
+              surface={surface}
               data={verticesState.data}
               timesteps={timesteps}
               discreteTimestepIndex={timestepMatch.index}
@@ -409,7 +441,7 @@ export function BrainViewer() {
               onContextLost={handleContextLost}
             />
 
-            <div className="pointer-events-none absolute right-3 bottom-3 rounded-full border border-[var(--hairline)] bg-surface-1/95 px-3 py-1 font-mono text-[11px] text-text-secondary tabular-nums shadow-sm">
+            <div className="pointer-events-none absolute right-3 bottom-2.5 font-mono text-[11px] tabular-nums text-text-muted">
               {hoverInfo
                 ? `${hoverInfo.hemisphere} · v${hoverInfo.vertexIndex} · ${
                     Number.isFinite(hoverInfo.value)

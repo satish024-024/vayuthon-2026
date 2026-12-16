@@ -9,14 +9,9 @@ export function EmptyState({
   reason: string;
 }) {
   return (
-    <div className="rounded-[18px] border border-dashed border-[var(--border)] bg-surface-2/65 px-4 py-3 text-[13px]">
+    <div className="rounded-[14px] border border-[var(--hairline)] bg-surface-1 px-4 py-3 text-[13px]">
       {title ? (
-        <p className="mb-0.5 font-medium text-text">
-          <span className="font-script mr-1.5 text-[18px] font-bold text-violet">
-            Note:
-          </span>
-          {title}
-        </p>
+        <p className="mb-0.5 font-semibold text-text">{title}</p>
       ) : null}
       <p className="text-[12.5px] leading-relaxed text-text-secondary">
         {reason}

@@ -55,15 +55,16 @@ export default function HomePage() {
     <div className="min-h-screen bg-bg text-text">
       <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-8 sm:px-8 sm:py-12">
         <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--hairline)] pb-5">
-          <div className="flex items-baseline gap-2">
-            <span className="font-mono text-[13px] font-semibold tracking-[0.14em] text-text">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full bg-coral"
+            />
+            <span className="text-[13px] font-semibold tracking-[0.16em] text-text">
               CUTWISE
             </span>
-            <span className="font-script text-[21px] font-bold text-coral">
-              neuro studio
-            </span>
           </div>
-          <span className="type-mono rounded-full bg-tint-lavender px-3 py-0.5 text-[11px] font-medium text-violet">
+          <span className="text-[12px] text-text-secondary">
             {COPY.licenceLine}
           </span>
         </header>
@@ -75,35 +76,27 @@ export default function HomePage() {
           <div className="flex flex-col gap-4">
             <h1
               id="hero-heading"
-              className="max-w-xl text-[36px] font-semibold leading-[1.08] tracking-[-0.03em] text-text sm:text-[46px]"
+              className="type-display max-w-xl text-text"
             >
-              Shot structure alongside predicted{" "}
-              <span className="font-script inline-block text-[44px] font-bold text-coral sm:text-[54px]">
-                fMRI
-              </span>{" "}
-              response
+              Shot structure alongside predicted fMRI response
             </h1>
             <p className="max-w-xl text-[15.5px] leading-[1.6] text-text-secondary">
               Inspect shot boundaries from{" "}
-              <span className="rounded-md bg-tint-mint px-1.5 py-0.5 font-mono text-[13px] text-teal-ink">
-                rea-video
-              </span>{" "}
+              <span className="font-medium text-text">rea-video</span>{" "}
               synchronized with{" "}
-              <span className="rounded-md bg-tint-sky px-1.5 py-0.5 font-mono text-[13px] text-sky-ink">
-                TRIBE v2
-              </span>{" "}
+              <span className="font-medium text-text">TRIBE v2</span>{" "}
               cortical predictions on the fsaverage5 surface, then design
               timestamped editing experiments.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[var(--hairline)] bg-tint-peach/65 p-6 shadow-warm">
+          <div className="flex flex-col gap-3.5 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[13px] font-semibold text-text">
                 Precomputed sample
               </span>
               {sampleJob ? (
-                <span className="rounded-full bg-surface-1 px-2.5 py-0.5 font-mono text-[11px] text-text-secondary tabular-nums">
+                <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
                   {sampleJob.job_id}
                 </span>
               ) : null}
@@ -117,7 +110,7 @@ export default function HomePage() {
                 </p>
                 <MagneticLink
                   href={`/jobs/${encodeURIComponent(sampleJob.job_id)}`}
-                  className="rounded-full bg-coral px-5 py-3 text-[13.5px] font-semibold text-surface-1 shadow-sm hover:bg-[#EB4C51]"
+                  className="rounded-full bg-coral px-5 py-3 text-[13.5px] font-semibold text-surface-1 shadow-xs hover:bg-coral-hover"
                 >
                   Open sample workspace
                 </MagneticLink>

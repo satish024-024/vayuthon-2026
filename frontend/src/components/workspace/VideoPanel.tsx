@@ -102,7 +102,7 @@ export function VideoPanel() {
       {activeFailure ? (
         <div
           role="alert"
-          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[18px] border border-danger/40 bg-tint-peach p-4 text-[13px]"
+          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[14px] border border-danger/40 bg-surface-warn p-4 text-[13px]"
         >
           <p className="font-semibold text-danger">Video could not be loaded.</p>
           <p className="font-mono text-[12px] tabular-nums text-text">
@@ -119,7 +119,7 @@ export function VideoPanel() {
       <div
         className={`${
           activeFailure ? "hidden" : "block"
-        } overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-[#1E1B2E] shadow-warm`}
+        } overflow-hidden rounded-[12px] border border-[var(--hairline)] bg-[#141318]`}
       >
         <video
           ref={videoRef}
@@ -200,7 +200,7 @@ export function VideoPanel() {
             aria-pressed={muted}
             className={`ui-squash h-8 rounded-full border px-3 font-mono text-[12px] tabular-nums ${
               muted
-                ? "border-coral/60 bg-tint-peach font-medium text-coral"
+                ? "border-coral/60 bg-surface-warn font-medium text-coral"
                 : "border-[var(--hairline)] bg-surface-2 text-text-secondary hover:border-[var(--border)] hover:text-text"
             }`}
             onClick={afterClick(() => applyMuted(!muted, videoRef.current))}
@@ -210,7 +210,7 @@ export function VideoPanel() {
         </div>
       </div>
 
-      <dl className="divide-y divide-[var(--hairline)] rounded-[18px] border border-[var(--hairline)] bg-surface-1 px-3.5 py-1 text-[12px]">
+      <dl className="divide-y divide-[var(--hairline)] rounded-[12px] border border-[var(--hairline)] bg-surface-1 px-3 py-0.5 text-[12px]">
         <div className="flex items-baseline justify-between gap-3 py-2">
           <dt className="text-text-secondary">Resolution</dt>
           <dd className="font-mono tabular-nums text-text">
@@ -240,16 +240,16 @@ export function VideoPanel() {
       </dl>
 
       {!video.has_audio ? (
-        <p className="rounded-[12px] bg-tint-peach px-3 py-2 text-[12px] leading-relaxed text-amber-ink">
+        <p className="rounded-[10px] border border-[var(--hairline)] bg-surface-warn px-3 py-2 text-[12px] leading-relaxed text-amber-ink">
           {COPY.noAudioTribeNote}
         </p>
       ) : null}
 
       {video.is_demo_precomputed ? (
-        <div className="inline-flex items-center gap-2 self-start rounded-full bg-tint-mint px-3 py-1 font-mono text-[11px] font-medium text-teal-ink">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal" />
-          {COPY.demoBadge}
-        </div>
+        <p className="flex items-center gap-1.5 text-[11.5px] text-text-muted">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ok" />
+          <span>{COPY.demoBadge}</span>
+        </p>
       ) : null}
     </section>
   );

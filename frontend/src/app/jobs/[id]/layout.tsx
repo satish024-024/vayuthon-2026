@@ -121,7 +121,7 @@ function JobShell({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-6">
-        <div className="w-full max-w-lg rounded-[24px] border border-danger/40 bg-surface-1 p-6 shadow-warm">
+        <div className="w-full max-w-lg rounded-[18px] border border-danger/40 bg-surface-1 p-6 shadow-warm">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-danger">
               Error {error.status > 0 ? `(${error.status})` : "(Network)"}
@@ -148,15 +148,15 @@ function JobShell({ children }: { children: ReactNode }) {
 
   const isWorkspaceRoute = pathname === base;
   const neuralStatus = analysis?.neural.status ?? "unavailable";
-  const neuralPillClass =
+  const neuralTextClass =
     neuralStatus === "completed"
-      ? "bg-tint-mint text-teal-ink"
+      ? "text-text-secondary"
       : neuralStatus === "failed"
-        ? "bg-tint-peach text-danger"
-        : "bg-surface-2 text-text-secondary";
+        ? "text-danger"
+        : "text-text-muted";
   const neuralDotClass =
     neuralStatus === "completed"
-      ? "bg-teal"
+      ? "bg-ok"
       : neuralStatus === "failed"
         ? "bg-danger"
         : "bg-text-muted";
@@ -165,16 +165,17 @@ function JobShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-bg/95 print:hidden">
         <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3 sm:gap-4 lg:px-5">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
             <Link
               href="/"
-              className="ui-press flex shrink-0 items-baseline gap-1.5 text-text hover:opacity-80"
+              className="ui-press flex shrink-0 items-center gap-2 text-text hover:opacity-80"
             >
-              <span className="font-mono text-[12px] font-semibold tracking-[0.14em]">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-coral"
+              />
+              <span className="text-[12.5px] font-semibold tracking-[0.16em]">
                 CUTWISE
-              </span>
-              <span className="font-script hidden text-[18px] font-bold text-coral sm:inline">
-                neuro
               </span>
             </Link>
 
@@ -224,17 +225,17 @@ function JobShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {analysis?.video.is_demo_precomputed && (
-              <span className="hidden rounded-full bg-tint-sky px-2.5 py-0.5 text-[11px] font-medium text-sky-ink md:inline-flex">
+              <span className="hidden text-[12px] text-text-muted md:inline">
                 {COPY.demoBadge}
               </span>
             )}
-            <span className="hidden font-mono text-[12px] text-text-secondary tabular-nums lg:inline">
+            <span className="hidden font-mono text-[12px] tabular-nums text-text-muted lg:inline">
               {jobId}
             </span>
             <span
-              className={`hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums sm:inline-flex ${neuralPillClass}`}
+              className={`hidden items-center gap-1.5 text-[12px] sm:inline-flex ${neuralTextClass}`}
             >
               <span
                 aria-hidden="true"

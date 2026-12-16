@@ -134,13 +134,8 @@ export function ExperimentsView() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline gap-3">
-            <h1 className="type-display text-text">
-              Editing{" "}
-              <span className="font-script text-[44px] font-bold text-coral">
-                experiments
-              </span>
-            </h1>
-            <span className="type-mono rounded-full bg-tint-peach px-2.5 py-0.5 text-amber-ink">
+            <h1 className="type-display text-text">Editing experiments</h1>
+            <span className="font-mono text-[12px] tabular-nums text-text-muted">
               {sorted.length}{" "}
               {sorted.length === 1 ? "experiment" : "experiments"}
             </span>
@@ -165,7 +160,7 @@ export function ExperimentsView() {
       {persistedBanner.kind === "no_key" ? (
         <div
           role="status"
-          className="flex flex-col gap-1.5 rounded-[20px] border border-[var(--hairline)] bg-tint-peach px-5 py-4 text-[13px]"
+          className="flex flex-col gap-1.5 rounded-[14px] border border-[var(--hairline)] bg-surface-warn px-5 py-4 text-[13px]"
         >
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-amber-ink uppercase">
@@ -192,7 +187,7 @@ export function ExperimentsView() {
       {persistedBanner.kind === "failed" ? (
         <div
           role="alert"
-          className="flex flex-col gap-1.5 rounded-[20px] border border-danger/40 bg-tint-peach px-5 py-4 text-[13px]"
+          className="flex flex-col gap-1.5 rounded-[14px] border border-danger/40 bg-surface-warn px-5 py-4 text-[13px]"
         >
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-danger uppercase">
             Generation failed
@@ -218,7 +213,7 @@ export function ExperimentsView() {
           {otherRecommendationErrors.map((e, i) => (
             <li
               key={`${e.stage}-${i}`}
-              className="rounded-[16px] border border-danger/40 bg-tint-peach px-4 py-3"
+              className="rounded-[12px] border border-danger/40 bg-surface-warn px-4 py-3"
             >
               <span className="font-mono text-[11px] font-semibold text-danger">
                 {e.stage}

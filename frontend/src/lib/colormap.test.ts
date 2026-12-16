@@ -28,12 +28,12 @@ describe("COLOR_LUT", () => {
     expect(COLOR_LUT_RGB.length).toBe(LUT_SIZE * 3);
     expect(COLOR_LUT_FLOAT.length).toBe(LUT_SIZE * 3);
 
-    // Index 0 -> #3F6E8C
+    // Index 0 -> PALETTE.neg (#195C8A)
     expect([COLOR_LUT_RGB[0], COLOR_LUT_RGB[1], COLOR_LUT_RGB[2]]).toEqual([
       ...PALETTE.neg,
     ]);
 
-    // Neutral indices (127 & 128) -> #2A3035
+    // Neutral indices (127 & 128) -> PALETTE.neutral (#EDEAE4)
     const midA = NEUTRAL_LUT_INDEX * 3;
     const midB = (NEUTRAL_LUT_INDEX + 1) * 3;
     expect([
@@ -47,7 +47,7 @@ describe("COLOR_LUT", () => {
       COLOR_LUT_RGB[midB + 2],
     ]).toEqual([...PALETTE.neutral]);
 
-    // Index 255 -> #E8A33D
+    // Index 255 -> PALETTE.pos (#FFCE44)
     const last = (LUT_SIZE - 1) * 3;
     expect([
       COLOR_LUT_RGB[last],

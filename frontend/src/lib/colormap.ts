@@ -4,31 +4,31 @@ export const NEUTRAL_LUT_INDEX = 127;
 
 /**
  * Signed diverging cortical palette on porcelain cortex:
- * teal-blue negative (#009EA8 -> #2E9BFF) -> porcelain cortex (#EBE7E0) ->
- * hot-metal positive ramp (deep red -> coral #FF5A5F -> orange -> amber #FFB020).
+ * cool slate-cobalt negative (#195C8A -> #4086B8) -> porcelain cortex (#EDEAE4) ->
+ * TRIBE-style hot-metal positive ramp (deep crimson -> vermilion -> orange -> hot amber-gold #FFCE44).
  */
 export const PALETTE = {
-  neg: [0, 158, 168] as const,
-  neutral: [235, 231, 224] as const,
-  pos: [255, 176, 32] as const,
+  neg: [25, 92, 138] as const,
+  neutral: [237, 234, 228] as const,
+  pos: [255, 206, 68] as const,
 } as const;
 
 type RgbStop = readonly [number, number, number];
 
 const NEG_STOPS: readonly { t: number; rgb: RgbStop }[] = [
   { t: 0.0, rgb: PALETTE.neg },
-  { t: 0.34, rgb: [46, 155, 255] },
-  { t: 0.68, rgb: [138, 203, 240] },
-  { t: 0.87, rgb: [210, 224, 232] },
+  { t: 0.35, rgb: [64, 134, 184] },
+  { t: 0.68, rgb: [138, 184, 214] },
+  { t: 0.88, rgb: [206, 220, 228] },
   { t: 1.0, rgb: PALETTE.neutral },
 ];
 
 const POS_STOPS: readonly { t: number; rgb: RgbStop }[] = [
   { t: 0.0, rgb: PALETTE.neutral },
-  { t: 0.14, rgb: [232, 186, 176] },
-  { t: 0.34, rgb: [217, 43, 58] },
-  { t: 0.58, rgb: [255, 90, 95] },
-  { t: 0.8, rgb: [255, 132, 31] },
+  { t: 0.14, rgb: [230, 184, 172] },
+  { t: 0.36, rgb: [188, 28, 36] },
+  { t: 0.6, rgb: [232, 62, 34] },
+  { t: 0.82, rgb: [247, 134, 26] },
   { t: 1.0, rgb: PALETTE.pos },
 ];
 
@@ -346,6 +346,48 @@ export function fillInterpolatedColors(
   }
 
   return { nanCount, clampedLow, clampedHigh };
+}
+
+/**
+ * Applies subtle FreeSurfer-style sulcal depth shading to sRGB vertex colours in place:
+ * inactive cortex shows porcelain gyri (#EDEAE4) and darker sulci (~#9E9A94), while
+ * active peaks preserve mild sulcal fold occlusion so gyri/sulci remain crisp.
+ */
+export function applySulcalShading(
+  srgb: Float32Array,
+  sulc: Float32Array,
+  strength = 1.0
+): void {
+  const nR = PALETTE.neutral[0] / 255;
+  const nG = PALETTE.neutral[1] / 255;
+  const nB = PALETTE.neutral[2] / 255;
+  const maxVerts = Math.min(VERTEX_COUNT, sulc.length, Math.floor(srgb.length / 3));
+
+  for (let v = 0; v < maxVerts; v++) {
+    const s = sulc[v];
+    if (!Number.isFinite(s)) continue;
+
+    // FreeSurfer sulc: positive = deep sulcus, negative = gyral crown.
+    const sulcNorm = Math.max(0, Math.min(1, (s + 0.3) / 1.45));
+    const baseDarken = sulcNorm * 0.34 * strength;
+
+    const dst = v * 3;
+    const r = srgb[dst];
+    const g = srgb[dst + 1];
+    const b = srgb[dst + 2];
+
+    const diff = Math.max(
+      Math.abs(r - nR),
+      Math.abs(g - nG),
+      Math.abs(b - nB)
+    );
+    const activity = Math.min(1, diff * 2.2);
+    const mul = 1 - baseDarken * (1 - 0.58 * activity);
+
+    srgb[dst] = r * mul;
+    srgb[dst + 1] = g * mul;
+    srgb[dst + 2] = b * mul;
+  }
 }
 
 const scaleCache = new WeakMap<Float32Array, ColorScale>();

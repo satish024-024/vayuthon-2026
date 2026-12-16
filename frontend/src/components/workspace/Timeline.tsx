@@ -73,9 +73,9 @@ function PlayheadLine({ duration }: { duration: number }) {
 function PlayheadReadout({ duration }: { duration: number }) {
   const time = usePlayhead((s) => s.time);
   return (
-    <span className="rounded-full bg-tint-peach px-2.5 py-0.5 font-mono text-[12px] tabular-nums text-text">
+    <span className="font-mono text-[12px] tabular-nums text-text">
       <span className="font-semibold text-coral">{fmtTime(time)}</span>
-      <span className="text-text-secondary"> / {fmtTime(duration)}</span>
+      <span className="text-text-muted"> / {fmtTime(duration)}</span>
     </span>
   );
 }
@@ -334,8 +334,8 @@ export function Timeline() {
           >
             <defs>
               <linearGradient id="cutwise-signal-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--violet)" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="var(--violet)" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="var(--text)" stopOpacity="0.11" />
+                <stop offset="100%" stopColor="var(--text)" stopOpacity="0.01" />
               </linearGradient>
             </defs>
 
@@ -407,10 +407,10 @@ export function Timeline() {
                       rx={3}
                       fill={
                         hovered
-                          ? "var(--tint-sky)"
+                          ? "var(--surface-1)"
                           : idx % 2 === 0
                             ? "var(--surface-2)"
-                            : "#EAE3D7"
+                            : "#EAE2D5"
                       }
                       stroke="var(--surface-1)"
                       strokeWidth={0.9}
@@ -486,8 +486,9 @@ export function Timeline() {
 
                 <polyline
                   fill="none"
-                  stroke="var(--violet)"
-                  strokeWidth={1.75}
+                  stroke="var(--text)"
+                  strokeOpacity={0.78}
+                  strokeWidth={1.6}
                   strokeLinejoin="round"
                   points={polylinePoints}
                 />
@@ -590,7 +591,7 @@ export function Timeline() {
               <span>
                 {fmtTime(hoverInfo.t)} · step #{hoverInfo.index}
               </span>
-              <span className="ml-2 font-medium text-violet">
+              <span className="ml-2 font-medium text-coral">
                 {hoverInfo.value.toFixed(4)}
               </span>
             </div>

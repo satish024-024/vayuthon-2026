@@ -7,13 +7,14 @@ import {
   MESH_ROTATION,
   OPEN_HEMI_OFFSET,
   SNAPSHOT_VIEW_POSITIONS,
+  buildHemisphereGeometries,
   detectWebGLSupport,
   normalizeViewPreset,
   type BrainViewPreset,
 } from "@/lib/brain-geometry";
-import { buildHemisphereGeometries } from "@/lib/brain-geometry";
 import {
   VERTEX_COUNT,
+  applySulcalShading,
   fillColors,
   getCachedScale,
   srgbToLinear,
@@ -21,7 +22,12 @@ import {
 } from "@/lib/colormap";
 import { COPY } from "@/lib/copy";
 import { useJob, useVertices } from "@/lib/job-context";
-import { MeshLoadError, loadCorticalMesh, type CorticalMesh } from "@/lib/mesh";
+import {
+  MeshLoadError,
+  loadCorticalMesh,
+  loadSulcalDepth,
+  type CorticalMesh,
+} from "@/lib/mesh";
 import { fmtTime } from "@/lib/timeline";
 
 let snapshotQueue: Promise<void> = Promise.resolve();
@@ -37,6 +43,7 @@ function enqueueSnapshotRender<T>(task: () => Promise<T> | T): Promise<T> {
 
 function renderSnapshotToDataUrl(
   mesh: CorticalMesh,
+  sulc: Float32Array | null,
   data: Float32Array,
   timestepIndex: number,
   scale: ColorScale,
@@ -60,32 +67,35 @@ function renderSnapshotToDataUrl(
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 1, 2000);
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
   const pos = SNAPSHOT_VIEW_POSITIONS[view];
   camera.position.set(pos[0], pos[1], pos[2]);
   camera.up.set(0, 1, 0);
   camera.lookAt(0, 0, 0);
 
-  // Calibrated studio lighting for porcelain cortex on warm light paper
-  const ambient = new THREE.AmbientLight(0xfffdf9, 0.48);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x8f88a3, 0.92);
-  const directional = new THREE.DirectionalLight(0xfffdf9, 1.38);
-  directional.position.set(150, 220, 190);
-  const fill = new THREE.DirectionalLight(0xdce9f8, 0.72);
-  fill.position.set(-170, -40, -140);
-  const frontFill = new THREE.DirectionalLight(0xffffff, 0.38);
-  frontFill.position.set(0, 40, 240);
-  scene.add(ambient, hemi, directional, fill, frontFill);
+  // 3-point studio lighting for pial porcelain cortex
+  const ambient = new THREE.AmbientLight(0xfffdf9, 0.26);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8b8696, 0.52);
+  const key = new THREE.DirectionalLight(0xfffdf8, 1.45);
+  key.position.set(140, 210, 175);
+  const fill = new THREE.DirectionalLight(0xe3ecf7, 0.55);
+  fill.position.set(-185, 25, -110);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.72);
+  rim.position.set(-40, 155, -220);
+  scene.add(ambient, hemi, key, fill, rim);
 
   const srgb = new Float32Array(VERTEX_COUNT * 3);
   fillColors(data, timestepIndex, scale, srgb);
+  if (sulc) {
+    applySulcalShading(srgb, sulc);
+  }
   const { lhGeometry, rhGeometry, linearColors } = buildHemisphereGeometries(mesh);
   srgbToLinear(srgb, linearColors);
 
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.62,
-    metalness: 0.02,
+    roughness: 0.42,
+    metalness: 0.06,
     side: THREE.DoubleSide,
   });
 
@@ -161,10 +171,14 @@ export function BrainSnapshot({
     const scale = getCachedScale(verticesState.data);
 
     enqueueSnapshotRender(async () => {
-      const mesh = await loadCorticalMesh();
+      const [mesh, sulc] = await Promise.all([
+        loadCorticalMesh("pial"),
+        loadSulcalDepth(),
+      ]);
       if (cancelled) return;
       const url = renderSnapshotToDataUrl(
         mesh,
+        sulc,
         verticesState.data,
         index,
         scale,
@@ -205,7 +219,7 @@ export function BrainSnapshot({
     return (
       <div
         style={{ width: size, height: size }}
-        className="flex items-center justify-center rounded-[16px] border border-[var(--hairline)] bg-surface-2/60 text-[12px] text-text-muted"
+        className="flex items-center justify-center rounded-[12px] border border-[var(--hairline)] bg-surface-2/60 text-[12px] text-text-muted"
       >
         Rendering snapshot...
       </div>
@@ -224,7 +238,7 @@ export function BrainSnapshot({
       width={size}
       height={size}
       alt={alt}
-      className="block rounded-[16px] border border-[var(--hairline)] bg-surface-1"
+      className="block rounded-[12px] border border-[var(--hairline)] bg-surface-1"
     />
   );
 }

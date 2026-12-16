@@ -27,26 +27,14 @@ const SIGNAL_FIELDS: { key: SignalMetricKey; label: string }[] = [
 
 function Section({
   title,
-  accentDot,
   children,
 }: {
   title: string;
-  accentDot?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2.5 border-t border-[var(--hairline)] py-4 first:border-t-0 first:pt-0">
-      <div className="flex items-center gap-2">
-        {accentDot ? (
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 rounded-full ${accentDot}`}
-          />
-        ) : null}
-        <h3 className="text-[12px] font-semibold tracking-[0.04em] text-text-secondary uppercase">
-          {title}
-        </h3>
-      </div>
+    <section className="flex flex-col gap-2.5 border-t border-[var(--hairline)] py-3.5 first:border-t-0 first:pt-0">
+      <h3 className="type-micro text-text-secondary">{title}</h3>
       {children}
     </section>
   );
@@ -57,7 +45,7 @@ function Keyframe({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] bg-surface-2 text-[12px] text-text-muted">
+      <div className="flex aspect-video w-full items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] bg-surface-2 text-[12px] text-text-muted">
         keyframe unavailable
       </div>
     );
@@ -69,7 +57,7 @@ function Keyframe({ src, alt }: { src: string; alt: string }) {
       src={src}
       alt={alt}
       onError={() => setFailed(true)}
-      className="aspect-video w-full rounded-[12px] border border-[var(--hairline)] bg-surface-2 object-cover"
+      className="aspect-video w-full rounded-[10px] border border-[var(--hairline)] bg-surface-2 object-cover"
     />
   );
 }
@@ -81,7 +69,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2.5 rounded-[18px] border border-[var(--hairline)] bg-tint-mint/45 p-3">
+    <div className="flex flex-col gap-2.5">
       <Keyframe
         key={shot.id}
         src={keyframeUrl(jobId, shot.id)}
@@ -143,7 +131,7 @@ function SignalSection({
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-[18px] border border-[var(--hairline)] bg-tint-sky/55 p-3">
+    <div className="flex flex-col gap-2">
       <div>
         <Badge tone="model">{COPY.evidenceBadges.model}</Badge>
       </div>
@@ -217,12 +205,12 @@ export function MomentPanel() {
 
   return (
     <div className="flex flex-col text-[13px]">
-      <Section title="Selected moment" accentDot="bg-coral">
+      <Section title="Selected moment">
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-mono text-[24px] font-semibold tracking-tight tabular-nums text-text">
             {fmtTime(time)}
           </span>
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] tabular-nums text-text-secondary">
+          <span className="font-mono text-[12px] tabular-nums text-text-muted">
             {time.toFixed(2)} s
           </span>
         </div>
@@ -238,18 +226,18 @@ export function MomentPanel() {
           </p>
         )}
         {ts.clamped !== null ? (
-          <p className="rounded-[12px] bg-tint-peach px-2.5 py-1.5 text-[12px] text-amber-ink">
+          <p className="rounded-[10px] border border-[var(--hairline)] bg-surface-warn px-2.5 py-1.5 text-[12px] text-amber-ink">
             Clamped to the {ts.clamped === "start" ? "first" : "last"} timestep.
             Time is outside the timestep range.
           </p>
         ) : null}
       </Section>
 
-      <Section title="Shot" accentDot="bg-teal">
+      <Section title="Shot">
         <ShotSection shot={shot} jobId={jobId} />
       </Section>
 
-      <Section title="Signal summary" accentDot="bg-sky">
+      <Section title="Signal summary">
         <SignalSection
           neuralStatus={analysis.neural.status}
           hasSignal={signal !== null}
@@ -258,11 +246,11 @@ export function MomentPanel() {
         />
       </Section>
 
-      <Section title="Recommendations at this time" accentDot="bg-amber">
+      <Section title="Recommendations at this time">
         {recsBody}
       </Section>
 
-      <Section title="Limitations" accentDot="bg-violet">
+      <Section title="Limitations">
         {analysis.limitations.length === 0 ? (
           <p className="text-[12px] text-text-secondary">
             The analysis lists no limitations.

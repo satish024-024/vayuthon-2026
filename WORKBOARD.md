@@ -13,3 +13,4 @@
 | Frontend workspace (Step 6) | agy (Gemini) + Haiku | frontend/ | pending Sonnet plan |
 | Same-video TRIBE job | Colab | data/jobs demo | pending |
 | Kaggle backup | Luffy | — | parked by Satish 16 Dec |
+| Task E1 E2E + robustness + runbook | agy | scripts/e2e_check.py, docs/RUNBOOK.md, frontend error boundaries | done, 7/7 e2e + build/lint/test/check:copy |

@@ -7,7 +7,9 @@
 | Analysis contract (Step 4) | Luffy | docs/ANALYSIS_CONTRACT.md, contract/ | done |
 | Backend (Step 5) | Luffy subagent | backend/, tests/ | done, 11 tests + E2E smoke |
 | Team plan + skills install | Luffy | docs/TEAM_PLAN.md, .kiro/skills, .agents/skills | done |
-| Sonnet architecture pass + prompts | Kiro Sonnet 5.5 | docs/FRONTEND_PLAN.md | in progress |
+| Sonnet architecture pass + prompts | Kiro Sonnet 5.5 | docs/FRONTEND_PLAN.md | done, 380 lines |
+| B1 backend endpoints | Kiro Haiku 5.5 | backend/app.py, backend/core.py, tests/test_neural_endpoints.py | dispatched |
+| F1 frontend scaffold | agy flash/low | frontend/** (stubs for later owners) | dispatched |
 | Frontend workspace (Step 6) | agy (Gemini) + Haiku | frontend/ | pending Sonnet plan |
 | Same-video TRIBE job | Colab | data/jobs demo | pending |
 | Kaggle backup | Luffy | — | parked by Satish 16 Dec |

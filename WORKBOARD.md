@@ -19,3 +19,4 @@
 | De-box all views (owner verdict: no boxes) | Luffy (Kiro Haiku blocked in background session) | frontend/src | done 16 Dec, lint+31 tests+copy+build pass, screenshots verified, unpushed |
 | Final polish continuation (interrupted by VM restart) | agy single-session --continue | frontend/src, WORKBOARD.md | done 16 Dec, 12/12 screenshots + lint/test/copy/build/pytest/e2e verified |
 | Dedicated upload screen first (video/audio/image) + unique animations | agy single-session --continue | frontend/src, backend upload path, WORKBOARD.md | done 16 Dec, build/lint/34-vitest/copy/33-pytest/7-e2e + 6 upload/workspace screenshots verified |
+| Upload screen to owner mockup (Sonnet 5.5) | Kiro claude-sonnet-5.5 | frontend/src home/upload | dispatched 16 Dec ~13:45 IST, ref docs/design-reference/upload-screen-mockup.png |

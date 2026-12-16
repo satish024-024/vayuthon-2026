@@ -40,3 +40,6 @@ Museum-grade scientific workspace: quiet warm paper stage, crisp editorial sans 
 - NO boxes/cards around everything. Layout by whitespace, hairlines, alignment only.
 - NO highlight chips/badges in green/purple/teal/any candy color. No mono-label pills.
 - Status/metadata = plain text. Color only in brain activity + one restrained accent.
+
+## Owner mockup override (2026-12-16 13:41 IST)
+Upload screen follows docs/design-reference/upload-screen-mockup.png as-is: hero "Every frame tells a story." with cursive accent on the second phrase (owner-supplied, supersedes the earlier cursive removal for this headline only), left media-cards-into-tray illustration, right dashed dropzone, red Browse pill, lane labels with icons, processing rail with active Upload node, italic honesty footer. No other candy colours/chips; rest of DESIGN.md stands.

@@ -11,7 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { API_BASE, ApiError, getJobStatus } from "@/lib/api";
+import { API_BASE, ApiError } from "@/lib/api";
 import {
   ALL_STIMULUS_EXTENSIONS,
   decodeAudioWaveformBars,
@@ -292,8 +292,6 @@ export function UploadPanel({
   const dragDepthRef = useRef(0);
   const previewUrlsRef = useRef<string[]>([]);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
-  const pollTimerRef = useRef<number | null>(null);
-  const navTimerRef = useRef<number | null>(null);
 
   const [dragging, setDragging] = useState(false);
   const [dragCount, setDragCount] = useState(1);
@@ -309,12 +307,6 @@ export function UploadPanel({
       }
       if (audioElRef.current) {
         audioElRef.current.pause();
-      }
-      if (pollTimerRef.current !== null) {
-        window.clearTimeout(pollTimerRef.current);
-      }
-      if (navTimerRef.current !== null) {
-        window.clearTimeout(navTimerRef.current);
       }
     };
   }, []);
@@ -332,65 +324,6 @@ export function UploadPanel({
       );
     },
     []
-  );
-
-  const pollJobUntilDone = useCallback(
-    (rowId: string, jobId: string, kind: StimulusKind | null) => {
-      let stopped = false;
-
-      async function tick() {
-        if (stopped) return;
-        try {
-          const st = await getJobStatus(jobId);
-          if (stopped) return;
-
-          if (st.status === "completed") {
-            updateRow(rowId, (prev) => ({
-              ...prev,
-              state: "completed",
-              backendStatus: st.status,
-              neuralStatus: st.neural_status ?? "unavailable",
-              loaded: prev.total,
-            }));
-            onJobCompleted?.();
-            if (kind === "video" || kind === "image") {
-              navTimerRef.current = window.setTimeout(() => {
-                router.push(`/jobs/${encodeURIComponent(jobId)}`);
-              }, 850);
-            }
-            return;
-          }
-
-          if (st.status === "failed") {
-            const firstErr = st.stage_errors?.[0]?.error;
-            updateRow(rowId, {
-              state: "failed",
-              backendStatus: "failed",
-              error: firstErr || "Backend pipeline failed.",
-            });
-            onJobCompleted?.();
-            return;
-          }
-
-          updateRow(rowId, {
-            state: "processing",
-            backendStatus: st.status,
-            neuralStatus: st.neural_status ?? null,
-          });
-          pollTimerRef.current = window.setTimeout(tick, 900);
-        } catch {
-          if (!stopped) {
-            pollTimerRef.current = window.setTimeout(tick, 1400);
-          }
-        }
-      }
-
-      void tick();
-      return () => {
-        stopped = true;
-      };
-    },
-    [onJobCompleted, router, updateRow]
   );
 
   const startUploadRow = useCallback(
@@ -431,7 +364,8 @@ export function UploadPanel({
           total: row.file.size,
           etaSeconds: 0,
         });
-        pollJobUntilDone(row.id, res.job_id, res.stimulus_kind ?? row.kind);
+        onJobCompleted?.();
+        router.push(`/jobs/${encodeURIComponent(res.job_id)}/analyzing`);
       } catch (err) {
         const msg =
           err instanceof ApiError
@@ -442,7 +376,7 @@ export function UploadPanel({
         updateRow(row.id, { state: "failed", error: msg });
       }
     },
-    [pollJobUntilDone, updateRow]
+    [onJobCompleted, router, updateRow]
   );
 
   const enqueueFiles = useCallback(

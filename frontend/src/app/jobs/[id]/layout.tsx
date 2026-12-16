@@ -147,6 +147,10 @@ function JobShell({ children }: { children: ReactNode }) {
   }
 
   const isWorkspaceRoute = pathname === base;
+  const isAnalyzingRoute = pathname === `${base}/analyzing`;
+  if (isAnalyzingRoute) {
+    return <>{children}</>;
+  }
   const neuralStatus = analysis?.neural.status ?? "unavailable";
   const neuralTextClass =
     neuralStatus === "completed"

@@ -137,7 +137,10 @@ export interface JobStatusResponse {
   job_id: string;
   status: JobStatus;
   neural_status?: "completed" | "unavailable" | "failed";
+  neural_configured?: boolean;
   shots?: number;
+  stimulus_kind?: StimulusKind;
+  converted_still?: boolean;
   stage_errors?: StageError[];
 }
 

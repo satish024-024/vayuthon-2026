@@ -575,10 +575,21 @@ export function UploadPanel({
       <div className="w-full bg-[#FBF5EC]">
         <div
           role="region"
-          aria-label="CUTWISE upload stage: drag and drop video, audio, or still image stimuli for shot analysis and predicted fMRI responses"
+          aria-label="NeuroScene AI upload stage: drag and drop video, audio, or still image stimuli for shot analysis and predicted fMRI responses"
           className="relative mx-auto aspect-[1672/941] w-full max-w-[1440px] bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: "url('/upload-bg.png')" }}
         >
+          {/* Wordmark cover patch replacing baked CUTWISE text with NeuroScene AI */}
+          <div
+            aria-hidden="true"
+            style={{ left: "1.8%", top: "1.4%", width: "26%", height: "5.2%" }}
+            className="pointer-events-none absolute z-20 flex items-center gap-[3%] bg-[#FDF6F0] px-1.5 shadow-[0_0_8px_6px_#FDF6F0]"
+          >
+            <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-coral sm:h-2 sm:w-2" />
+            <span className="whitespace-nowrap text-[clamp(6.5px,1.08vw,15px)] font-semibold tracking-[0.03em] text-text">
+              NeuroScene AI
+            </span>
+          </div>
           {/* Open sample workspace transparent overlay pill */}
           {sampleJobId ? (
             <Link

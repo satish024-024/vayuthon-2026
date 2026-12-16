@@ -1,4 +1,4 @@
-# CUTWISE multi-agent team plan (16 Dec 2026, Satish's direction)
+# NeuroScene AI multi-agent team plan (16 Dec 2026, Satish's direction)
 
 ## Team
 | Member | Role | Model | Cost discipline |

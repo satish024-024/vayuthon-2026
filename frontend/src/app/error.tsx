@@ -11,7 +11,7 @@ export default function RootError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[CUTWISE root error]", error);
+    console.error("[NeuroScene AI root error]", error);
   }, [error]);
 
   return (

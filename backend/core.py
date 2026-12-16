@@ -1,4 +1,4 @@
-"""CUTWISE backend core: job store, pipeline, signal summary, validators.
+"""NeuroScene AI backend core: job store, pipeline, signal summary, validators.
 
 Implements docs/ANALYSIS_CONTRACT.md v1. No component invents data:
 neural stays unavailable until a genuine TRIBE import; rea-video failure
@@ -809,9 +809,9 @@ def build_recommendation_facts(analysis: dict, signal_summary: dict | None) -> d
 
 
 def build_recommendation_prompts(facts: dict) -> tuple[str, str]:
-    """Return (system_instruction, user_prompt) with CUTWISE scientific honesty rules."""
+    """Return (system_instruction, user_prompt) with NeuroScene AI scientific honesty rules."""
     system_instruction = (
-        "You are a scientific video-editing diagnostic assistant for CUTWISE.\n"
+        "You are a scientific video-editing diagnostic assistant for NeuroScene AI.\n"
         "You receive ONLY structured JSON analysis facts: video metadata, shot boundaries/labels, "
         "timing metadata, and optional TRIBE v2 predicted fMRI response summary statistics over "
         "20,484 fsaverage5 cortical vertices. You do NOT observe raw video frames or audio.\n\n"
@@ -845,7 +845,7 @@ def build_recommendation_prompts(facts: dict) -> tuple[str, str]:
         "   - NEVER use the phrases: 'emotion detected', 'attention score', 'boredom', 'viral', 'retention guarantee'."
     )
     user_prompt = (
-        "Generate evidence-grounded editing experiment recommendations using ONLY these CUTWISE "
+        "Generate evidence-grounded editing experiment recommendations using ONLY these NeuroScene AI "
         "analysis facts:\n"
         + json.dumps(facts, indent=2)
     )

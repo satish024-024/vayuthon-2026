@@ -11,7 +11,7 @@ export default function JobError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[CUTWISE job error]", error);
+    console.error("[NeuroScene AI job error]", error);
   }, [error]);
 
   return (

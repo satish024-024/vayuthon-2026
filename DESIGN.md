@@ -1,4 +1,4 @@
-# CUTWISE Design System (agents: follow this every UI change)
+# NeuroScene AI Design System (agents: follow this every UI change)
 Direction (Satish, 16 Dec — v2 de-slop): LIGHT warm studio stage, single clean sans typography, zero candy highlight chips/pills, TRIBE-demo-level pial cortical surface as undisputed hero.
 
 ## Principle

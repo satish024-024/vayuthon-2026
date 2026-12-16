@@ -95,8 +95,8 @@ export function HeroLanding({
               aria-hidden="true"
               className="h-2.5 w-2.5 rounded-full bg-coral"
             />
-            <span className="text-[14px] font-semibold tracking-[0.14em] text-text uppercase">
-              CUTWISE
+            <span className="text-[14px] font-semibold tracking-[0.08em] text-text">
+              NeuroScene AI
             </span>
           </div>
 

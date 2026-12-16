@@ -21,7 +21,7 @@ export const COPY = {
     model:
       "Hemodynamic offset (~5 s) was applied by the TRIBE v2 model (applied once).",
     cutwise:
-      "Hemodynamic offset (~5 s) was applied by CUTWISE (applied once).",
+      "Hemodynamic offset (~5 s) was applied by NeuroScene AI (applied once).",
   } satisfies Record<OffsetAppliedBy, string>,
   fallbackReasons: {
     neuralUnavailable: (status: string) =>
@@ -36,9 +36,9 @@ export const COPY = {
       `Cortical mesh asset failed to load (${reason}); showing vertex-index strip instead of 3D surface.`,
   },
   timingRules:
-    "Canonical timeline is video seconds. Shot boundaries are rea-video timestamps verbatim. Neural timesteps are the segments returned by TRIBE v2 (1 s bins from 0 s in the demo run); CUTWISE applies no additional time shift. The ~5 s hemodynamic lag is handled inside the model's training; do not read a response at time t as caused solely by the frame at t.",
+    "Canonical timeline is video seconds. Shot boundaries are rea-video timestamps verbatim. Neural timesteps are the segments returned by TRIBE v2 (1 s bins from 0 s in the demo run); NeuroScene AI applies no additional time shift. The ~5 s hemodynamic lag is handled inside the model's training; do not read a response at time t as caused solely by the frame at t.",
   licenceNonCommercial:
-    "TRIBE v2 is released by Meta FAIR under CC BY-NC 4.0 (non-commercial). CUTWISE is a hackathon research prototype and is not commercially cleared.",
+    "TRIBE v2 is released by Meta FAIR under CC BY-NC 4.0 (non-commercial). NeuroScene AI is a hackathon research prototype and is not commercially cleared.",
   evidenceBadges: {
     observed: "Observed in video",
     model: "Model output",

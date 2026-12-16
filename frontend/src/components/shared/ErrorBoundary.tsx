@@ -23,7 +23,7 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`[CUTWISE ${this.props.label}]`, error, info.componentStack);
+    console.error(`[NeuroScene AI ${this.props.label}]`, error, info.componentStack);
   }
 
   private handleReset = () => {

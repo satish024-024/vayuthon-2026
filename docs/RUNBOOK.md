@@ -1,6 +1,6 @@
-# CUTWISE Demo Runbook (Laptop + Colab)
+# NeuroScene AI Demo Runbook (Laptop + Colab)
 
-Practical stage guide for running CUTWISE locally on the demo laptop, seeding the precomputed Sintel sample from `demo/`, running optional live TRIBE v2 inference in Google Colab, handling failures without stalling, and delivering the 3-minute pitch.
+Practical stage guide for running NeuroScene AI locally on the demo laptop, seeding the precomputed Sintel sample from `demo/`, running optional live TRIBE v2 inference in Google Colab, handling failures without stalling, and delivering the 3-minute pitch.
 
 ---
 
@@ -183,7 +183,7 @@ npm run check:copy
 
 ## 6. Fallbacks If Something Dies Live
 
-| Failure mode | What happens in CUTWISE | Judge-facing action on stage |
+| Failure mode | What happens in NeuroScene AI | Judge-facing action on stage |
 |---|---|---|
 | **Colab disconnects / GPU unavailable / no internet** | New upload stops at `completed` with `neural.status = "unavailable"`. | Do **not** wait on Colab. Click **Open sample workspace** on Home (`is_demo_precomputed = true`). Tell judges honestly: *"We keep a genuine precomputed Sintel trailer run from our Colab T4 TRIBE v2 session cached locally so the demo never depends on live cloud GPU availability."* |
 | **Network dies or `GEMINI_API_KEY` quota/missing** | `POST /recommendations/generate` returns `503` (`no_key`) or `502` (`failed`) without hiding video/brain/shots. | If recommendations were cached before stage (`recommendations.json`), they still load cleanly. If not, point to the honest `no_key` / failure notice and inspect the video, shots, cortical mesh, and timeline directly. |
@@ -199,7 +199,7 @@ Keep every claim strictly inside the scientific boundary: **predicted fMRI respo
 ### 0:00 – 0:30 | Hook & Honest Framing
 > "Every second of a video communicates something, but editors still rely on manual review and guesswork to decide which cuts or moments to test.
 >
-> CUTWISE is a video diagnostic workspace that pairs shot-level editing analysis with predicted neural-response modelling. We are not reading minds, scanning any viewer, or predicting virality — we align what is happening in the edit with Meta FAIR's TRIBE v2 fMRI encoding model on one synchronized timeline."
+> NeuroScene AI is a video diagnostic workspace that pairs shot-level editing analysis with predicted neural-response modelling. We are not reading minds, scanning any viewer, or predicting virality — we align what is happening in the edit with Meta FAIR's TRIBE v2 fMRI encoding model on one synchronized timeline."
 
 ### 0:30 – 1:05 | Sample Selection & Pipeline Status *(Steps 1–3 of Spec §10)*
 - *(Show Home at `http://127.0.0.1:3000`, point out the Upload zone and the **Precomputed sample** button.)*
@@ -218,7 +218,7 @@ Keep every claim strictly inside the scientific boundary: **predicted fMRI respo
 
 ### 2:30 – 3:00 | Report Export & Scientific Limitations *(Steps 12–13 of Spec §10)*
 - *(Open the **Report** tab, scroll briefly to show Shot Table, Static Graph, Cortical Snapshots, Methodology, and Limitations, and point to **Print / Save as PDF**.)*
-> "Finally, **Report** packages metadata, shot breakdown, signal summary, cortical snapshots, timestamped experiments, hemodynamic-offset notes, and TRIBE v2's `CC BY-NC 4.0` non-commercial licence into an exportable PDF. CUTWISE does not claim to know what a viewer feels — it gives editors a disciplined, neuroscience-informed way to investigate moments and design A/B edit tests."
+> "Finally, **Report** packages metadata, shot breakdown, signal summary, cortical snapshots, timestamped experiments, hemodynamic-offset notes, and TRIBE v2's `CC BY-NC 4.0` non-commercial licence into an exportable PDF. NeuroScene AI does not claim to know what a viewer feels — it gives editors a disciplined, neuroscience-informed way to investigate moments and design A/B edit tests."
 
 ---
 

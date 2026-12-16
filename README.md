@@ -1,4 +1,4 @@
-# VAYUTHON 2026
+# NeuroScene AI (formerly CUTWISE) — VAYUTHON 2026
 
 24-hour hackathon project. Chalapathi Institute, Mothadaka, Guntur. 19-20 Dec 2026.
 

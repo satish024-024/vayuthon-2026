@@ -1,4 +1,4 @@
-# CUTWISE backend
+# NeuroScene AI backend
 
 FastAPI service implementing `docs/ANALYSIS_CONTRACT.md` v1. Job state and
 artifacts persist under `data/jobs/<job_id>/` (gitignored). Neural data is

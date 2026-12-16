@@ -22,7 +22,7 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "CUTWISE — Video & Predicted Neural Response Explorer",
+  title: "NeuroScene AI — Video & Predicted Neural Response Explorer",
   description:
     "Explore video shots alongside predicted fMRI response patterns (TRIBE v2, fsaverage5).",
 };

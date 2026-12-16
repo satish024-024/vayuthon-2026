@@ -1,4 +1,4 @@
-"""CUTWISE backend API (FastAPI). Contract: docs/ANALYSIS_CONTRACT.md v1."""
+"""NeuroScene AI backend API (FastAPI). Contract: docs/ANALYSIS_CONTRACT.md v1."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import core
 
-app = FastAPI(title="CUTWISE backend", version="1.0")
+app = FastAPI(title="NeuroScene AI backend", version="1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],

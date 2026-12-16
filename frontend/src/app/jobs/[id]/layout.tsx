@@ -178,8 +178,8 @@ function JobShell({ children }: { children: ReactNode }) {
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full bg-coral"
               />
-              <span className="text-[11px] font-semibold tracking-[0.12em] sm:text-[12.5px] sm:tracking-[0.16em]">
-                CUTWISE
+              <span className="whitespace-nowrap text-[10px] font-semibold tracking-[0.02em] sm:text-[12.5px] sm:tracking-[0.06em]">
+                NeuroScene AI
               </span>
             </Link>
 
@@ -214,7 +214,7 @@ function JobShell({ children }: { children: ReactNode }) {
                     }}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative z-10 rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors duration-120 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
+                    className={`relative z-10 rounded-full px-1.5 py-1 text-[10.5px] font-medium whitespace-nowrap transition-colors duration-120 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
                       active
                         ? pill
                           ? "text-surface-1"

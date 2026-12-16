@@ -386,20 +386,23 @@ export function AnalyzingView() {
       <div className="w-full bg-[#FCF6F2]">
         <div
           role="region"
-          aria-label="CUTWISE analyzing pipeline stage"
+          aria-label="NeuroScene AI analyzing pipeline stage"
           className={`relative mx-auto aspect-[1672/941] w-full max-w-[1440px] bg-cover bg-center bg-no-repeat transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             isCompleted ? "opacity-80" : "opacity-100"
           }`}
           style={{ backgroundImage: "url('/analyzing-bg.png')" }}
         >
-          {/* Decorative wordmark home link */}
+          {/* Wordmark home link covering baked CUTWISE text with NeuroScene AI */}
           <Link
             href="/"
-            aria-label="Back to CUTWISE upload screen"
-            style={{ left: "1.6%", top: "1.5%", width: "9.8%", height: "4.6%" }}
-            className="absolute z-20 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neg"
+            aria-label="Back to NeuroScene AI upload screen"
+            style={{ left: "1.4%", top: "1.2%", width: "11.4%", height: "4.8%" }}
+            className="absolute z-20 flex items-center gap-1 rounded-full bg-[#FEF9F7] px-1 shadow-[0_0_6px_4px_#FEF9F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neg"
           >
-            <span className="sr-only">CUTWISE upload screen</span>
+            <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-coral sm:h-1.5 sm:w-1.5" />
+            <span className="whitespace-nowrap text-[clamp(5.2px,0.88vw,12.5px)] font-semibold tracking-[0.01em] text-text">
+              NeuroScene AI
+            </span>
           </Link>
 
           {/* Nav pills: decorative while analyzing, navigable once completed */}

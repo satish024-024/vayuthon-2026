@@ -17,3 +17,4 @@
 | Light neuro redesign + audit + motion + perf | agy (UI lead) | frontend/** | superseded by v2 de-slop + pial brain |
 | V2 de-slop + TRIBE-level pial brain | agy (UI/3D lead) | DESIGN.md, scripts/export_fsaverage5_mesh.py, frontend/** | done, final polish + mobile/legend fixes verified |
 | De-box all views (owner verdict: no boxes) | Luffy (Kiro Haiku blocked in background session) | frontend/src | done 16 Dec, lint+31 tests+copy+build pass, screenshots verified, unpushed |
+| Final polish continuation (interrupted by VM restart) | agy single-session --continue | frontend/src, WORKBOARD.md | dispatched 16 Dec ~13:00 IST |

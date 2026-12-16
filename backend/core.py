@@ -6,6 +6,7 @@ falls back to labelled ffmpeg scene detection.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -426,6 +427,11 @@ def run_pipeline(job_id: str) -> None:
 
         analysis = load_analysis(job_id)
         analysis["shots"] = shots
+        save_analysis(job_id, analysis)
+
+        run_tribe_inference(job_id, video)
+
+        analysis = load_analysis(job_id)
         analysis["status"] = "completed"
         save_analysis(job_id, analysis)
     except Exception as exc:
@@ -463,6 +469,49 @@ def create_job(filename: str, data: bytes) -> str:
 
 
 # ---------------------------------------------------------------- TRIBE import
+def run_tribe_inference(job_id: str, video_path: Path) -> None:
+    """Optional TRIBE_API_URL hook: POST video, import finite (T, 20484) preds.
+
+    When TRIBE_API_URL is unset, unreachable, or returns invalid shapes/data,
+    neural stays honestly unavailable and the job continues cleanly.
+    """
+    tribe_url = os.environ.get("TRIBE_API_URL", "").strip()
+    if not tribe_url:
+        return
+    timeout_s = float(os.environ.get("TRIBE_API_TIMEOUT_S", "120"))
+    try:
+        set_status(job_id, "running_tribe")
+        with video_path.open("rb") as fh:
+            resp = httpx.post(
+                tribe_url,
+                data={"job_id": job_id},
+                files={"video": (video_path.name, fh, "video/mp4")},
+                timeout=timeout_s,
+            )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"HTTP {resp.status_code} from TRIBE_API_URL")
+        payload = resp.json()
+        npz_b64 = payload.get("predictions_npz_b64")
+        if not isinstance(npz_b64, str) or not npz_b64:
+            raise ValueError("response missing predictions_npz_b64")
+        npz_bytes = base64.b64decode(npz_b64)
+        segments = payload.get("segments")
+        metadata = payload.get("inference_metadata") or {}
+        set_status(job_id, "processing_signals")
+        import_tribe(job_id, npz_bytes, segments, metadata)
+    except Exception as exc:
+        analysis = load_analysis(job_id)
+        if analysis is not None:
+            analysis["neural"]["status"] = "unavailable"
+            analysis["stage_errors"].append(
+                {
+                    "stage": "running_tribe",
+                    "error": f"TRIBE inference unavailable: {exc}",
+                }
+            )
+            save_analysis(job_id, analysis)
+
+
 def compute_signal_summary(preds: np.ndarray, segments: list[dict]) -> dict:
     """Documented descriptive statistics per contract. preds: (T, 20484)."""
     preds = np.asarray(preds, dtype=np.float64)
@@ -512,6 +561,8 @@ def import_tribe(job_id: str, npz_bytes: bytes, segments: list, metadata: dict) 
         raise ValueError(
             f"predictions shape {preds.shape} invalid; expected (T, {VERTICES})"
         )
+    if not np.all(np.isfinite(preds)):
+        raise ValueError("predictions contain NaN or non-finite values")
     if not isinstance(segments, list) or len(segments) != preds.shape[0]:
         raise ValueError(
             f"segments length must equal timesteps {preds.shape[0]}, got "

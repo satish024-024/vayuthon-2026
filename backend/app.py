@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -80,12 +81,16 @@ async def create_job(video: UploadFile = File(...)):
 @app.get("/jobs/{job_id}")
 def job_status(job_id: str):
     analysis = _analysis_or_404(job_id)
+    stimulus = analysis.get("stimulus") or {}
     return {
         "job_id": job_id,
         "status": analysis["status"],
         "stage_errors": analysis["stage_errors"],
         "neural_status": analysis["neural"]["status"],
+        "neural_configured": bool(os.environ.get("TRIBE_API_URL", "").strip()),
         "shots": len(analysis["shots"]),
+        "stimulus_kind": stimulus.get("kind", "video"),
+        "converted_still": bool(stimulus.get("converted_still", False)),
     }
 
 

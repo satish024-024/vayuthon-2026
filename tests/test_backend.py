@@ -298,3 +298,68 @@ def test_http_upload_limits_no_orphans_corrupt_audio_and_concurrency(tmp_path, m
     persisted = core.load_analysis(vid)
     assert persisted is not None and persisted["status"] == "completed"
     assert any(j["job_id"] == vid for j in core.list_jobs())
+
+
+def test_import_tribe_rejects_nonfinite_and_tribe_api_url_hook(tmp_path, monkeypatch):
+    import base64
+    import subprocess
+    from fastapi.testclient import TestClient
+    from backend.app import app
+
+    monkeypatch.setattr(core, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(core, "REA_VIDEO_BIN", str(tmp_path / "missing-rea-video"))
+
+    # NaN rejection in import_tribe
+    core.job_dir("nanj").mkdir(parents=True)
+    core.save_analysis("nanj", core.new_analysis("nanj"))
+    buf = io.BytesIO()
+    arr = np.zeros((2, core.VERTICES), dtype=np.float32)
+    arr[0, 5] = np.nan
+    np.savez_compressed(buf, preds=arr)
+    with pytest.raises(ValueError, match="non-finite"):
+        core.import_tribe("nanj", buf.getvalue(), [{"start": 0, "end": 1}, {"start": 1, "end": 2}], {})
+
+    # Valid TRIBE_API_URL endpoint returns finite (T, 20484) preds -> neural completed
+    valid_buf = io.BytesIO()
+    np.savez_compressed(valid_buf, preds=np.zeros((2, core.VERTICES), dtype=np.float32))
+    valid_b64 = base64.b64encode(valid_buf.getvalue()).decode("ascii")
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {
+                "predictions_npz_b64": valid_b64,
+                "segments": [{"index": 0, "start": 0.0, "end": 1.0}, {"index": 1, "start": 1.0, "end": 2.0}],
+                "inference_metadata": {"model": "facebook/tribev2", "offset_applied_by": "none-verified"},
+            }
+
+    mp4_path = tmp_path / "t.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "testsrc=size=128x72:rate=12:duration=1.5",
+         "-pix_fmt", "yuv420p", str(mp4_path)],
+        check=True, capture_output=True,
+    )
+    monkeypatch.setenv("TRIBE_API_URL", "http://tribe.local/infer")
+    monkeypatch.setattr(core.httpx, "post", lambda *a, **k: FakeResp())
+
+    core.job_dir("triok").mkdir(parents=True)
+    (core.job_dir("triok") / "source_video.mp4").write_bytes(mp4_path.read_bytes())
+    core.save_analysis("triok", core.new_analysis("triok"))
+    core.run_tribe_inference("triok", core.job_dir("triok") / "source_video.mp4")
+
+    st = TestClient(app).get("/jobs/triok").json()
+    assert st["neural_status"] == "completed"
+    assert st["neural_configured"] is True
+    assert (core.job_dir("triok") / "signal_summary.json").exists()
+
+    # Unreachable TRIBE_API_URL falls back cleanly to unavailable (never fakes)
+    def boom(*a, **k):
+        raise core.httpx.ConnectError("connection refused")
+    monkeypatch.setattr(core.httpx, "post", boom)
+    core.job_dir("trifail").mkdir(parents=True)
+    (core.job_dir("trifail") / "source_video.mp4").write_bytes(mp4_path.read_bytes())
+    core.save_analysis("trifail", core.new_analysis("trifail"))
+    core.run_tribe_inference("trifail", core.job_dir("trifail") / "source_video.mp4")
+    a_fail = core.load_analysis("trifail")
+    assert a_fail["neural"]["status"] == "unavailable"
+    assert any(e["stage"] == "running_tribe" for e in a_fail["stage_errors"])

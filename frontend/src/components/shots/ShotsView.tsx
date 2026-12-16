@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { keyframeUrl } from "@/lib/api";
@@ -78,19 +79,48 @@ export function ShotsView() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-6xl py-8 text-[14px] text-text-secondary">
-        Loading shot breakdown…
-      </div>
+      <section
+        role="status"
+        aria-busy="true"
+        aria-label="Loading shot breakdown"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-5 py-4"
+      >
+        <div className="space-y-2 border-b border-[var(--hairline)] pb-5">
+          <div className="h-7 w-48 rounded-full bg-[#EAD9C4]" />
+          <div className="h-3.5 w-72 max-w-full rounded-full bg-[#F0E2D0]" />
+        </div>
+        <div className="divide-y divide-[var(--hairline)]">
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              style={{ "--stagger-delay": `${idx * 55}ms` } as CSSProperties}
+              className="cutwise-stagger-item flex items-center gap-4 py-3.5"
+            >
+              <div className="h-14 w-24 shrink-0 rounded-[10px] bg-[#EAD9C4]" />
+              <div className="flex flex-1 flex-col gap-2">
+                <div className="h-3.5 w-36 rounded-full bg-[#EAD9C4]" />
+                <div className="h-3 w-52 max-w-full rounded-full bg-[#F0E2D0]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     );
   }
 
   if (error || !analysis) {
     return (
-      <div className="mx-auto w-full max-w-6xl py-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3 py-8">
         <p className="type-title text-text">Shot breakdown unavailable</p>
-        <p className="mt-1 type-body text-text-secondary">
+        <p className="type-body text-text-secondary">
           {error?.message ?? "Analysis data could not be loaded for this job."}
         </p>
+        <Link
+          href="/"
+          className="ui-press rounded-full border border-[var(--border)] bg-surface-2 px-4 py-1.5 text-[12px] font-medium text-text hover:border-coral hover:text-coral"
+        >
+          Back to upload
+        </Link>
       </div>
     );
   }
@@ -114,11 +144,17 @@ export function ShotsView() {
 
   if (shots.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-6xl py-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3 py-8">
         <p className="type-title text-text">No shots recorded</p>
-        <p className="mt-1 type-body text-text-secondary">
+        <p className="type-body text-text-secondary">
           {sourceSummary}. This job contains 0 shots.
         </p>
+        <Link
+          href={`/jobs/${encodeURIComponent(jobId)}`}
+          className="ui-press rounded-full border border-[var(--border)] bg-surface-2 px-4 py-1.5 text-[12px] font-medium text-text hover:border-coral hover:text-coral"
+        >
+          Open workspace
+        </Link>
       </div>
     );
   }
@@ -126,7 +162,7 @@ export function ShotsView() {
   const encodedId = encodeURIComponent(jobId);
 
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 py-2">
+    <section className="cutwise-workspace-enter mx-auto flex w-full max-w-6xl flex-col gap-6 py-2">
       <header className="flex flex-col gap-3 border-b border-[var(--hairline)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline gap-3">
@@ -219,7 +255,7 @@ export function ShotsView() {
                         <ShotKeyframeThumb
                           src={shot.keyframe ? keyframeUrl(jobId, shot.id) : ""}
                           alt={`Shot ${shot.index} keyframe`}
-                          className="aspect-video w-28 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)] transition-all duration-150 group-hover:ring-coral/70"
+                          className="aspect-video w-28 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)] transition-all duration-200 group-hover:scale-[1.03] group-hover:ring-coral/70 motion-reduce:transform-none"
                         />
                       </Link>
                     </td>
@@ -283,11 +319,15 @@ export function ShotsView() {
 
       {/* Mobile editorial list (390px) */}
       <ul className="divide-y divide-[var(--hairline)] md:hidden">
-        {shots.map((shot) => {
+        {shots.map((shot, idx) => {
           const meanVal = shotMeans.get(shot.id) ?? null;
           const href = `/jobs/${encodedId}?t=${shot.start_s}`;
           return (
-            <li key={shot.id}>
+            <li
+              key={shot.id}
+              style={{ "--stagger-delay": `${Math.min(idx, 10) * 30}ms` } as CSSProperties}
+              className="cutwise-stagger-item"
+            >
               <Link
                 href={href}
                 className="ui-press flex flex-col gap-2.5 py-4 transition-colors hover:bg-surface-2/40"

@@ -370,8 +370,24 @@ export function BrainViewer() {
           ))}
         </div>
       ) : verticesState.status !== "ready" || !scale ? (
-        <div className="flex min-h-[320px] flex-1 items-center justify-center rounded-[20px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary">
-          Loading vertex predictions...
+        <div
+          role="status"
+          aria-busy="true"
+          className="flex min-h-[320px] flex-1 flex-col items-center justify-center gap-3 rounded-[20px] border border-[var(--hairline)] px-4 py-8 text-[13px] text-text-secondary"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 64% at 50% 48%, #FFFDF9 0%, #F5EFE5 72%, #EDE5D8 100%)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="h-24 w-32 animate-pulse rounded-[52%_48%_46%_54%/56%_52%_48%_44%] border border-[#E4D8C8] motion-reduce:animate-none"
+            style={{
+              background:
+                "radial-gradient(circle at 30% 34%, rgba(224,72,62,0.28) 0%, transparent 56%), radial-gradient(circle at 70% 66%, rgba(44,126,204,0.25) 0%, transparent 58%), linear-gradient(155deg, #F6D9CF 0%, #F2E4D4 52%, #E5EDF4 100%)",
+            }}
+          />
+          <span>Loading vertex predictions...</span>
         </div>
       ) : meshState.status === "error" ||
         !webglSupported ||
@@ -403,8 +419,24 @@ export function BrainViewer() {
           />
         </div>
       ) : meshState.status === "loading" ? (
-        <div className="flex min-h-[320px] flex-1 items-center justify-center rounded-[20px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary">
-          Loading fsaverage5 mesh...
+        <div
+          role="status"
+          aria-busy="true"
+          className="flex min-h-[320px] flex-1 flex-col items-center justify-center gap-3 rounded-[20px] border border-[var(--hairline)] px-4 py-8 text-[13px] text-text-secondary"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 64% at 50% 48%, #FFFDF9 0%, #F5EFE5 72%, #EDE5D8 100%)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="h-24 w-32 animate-pulse rounded-[52%_48%_46%_54%/56%_52%_48%_44%] border border-[#E4D8C8] motion-reduce:animate-none"
+            style={{
+              background:
+                "radial-gradient(circle at 30% 34%, rgba(224,72,62,0.28) 0%, transparent 56%), radial-gradient(circle at 70% 66%, rgba(44,126,204,0.25) 0%, transparent 58%), linear-gradient(155deg, #F6D9CF 0%, #F2E4D4 52%, #E5EDF4 100%)",
+            }}
+          />
+          <span>Loading fsaverage5 mesh...</span>
         </div>
       ) : (
         /* Tier A: Hero pial/inflated cortical surface on quiet warm studio stage */

@@ -197,9 +197,45 @@ body {
   animation: cutwiseOriginOpen 170ms var(--ease-out) both;
 }
 
+@keyframes cutwiseStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cutwise-stagger-item {
+  animation: cutwiseStaggerIn 240ms var(--ease-out) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+.ui-hover-lift {
+  transition:
+    transform 200ms var(--ease-spring),
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.ui-hover-lift:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ui-hover-lift:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
 button:focus-visible,
 a:focus-visible,
-select:focus-visible {
+select:focus-visible,
+summary:focus-visible,
+[role="slider"]:focus-visible,
+[tabindex="0"]:focus-visible {
   outline: 2px solid var(--neg);
   outline-offset: 2px;
 }

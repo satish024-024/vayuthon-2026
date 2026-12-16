@@ -49,17 +49,17 @@ export default function HomePage() {
           onJobCompleted={() => void loadJobs()}
         />
 
-        {/* Below-the-fold hairline rows for sample workspace + recent jobs */}
+        {/* Below-the-fold hairline rows for precomputed analysis + recent jobs */}
         <section
-          aria-label="Recent jobs and precomputed sample"
-          className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-8 pb-8 sm:px-8"
+          aria-label="Recent jobs and precomputed analysis"
+          className="cutwise-workspace-enter mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-8 pb-8 sm:px-8"
         >
           {sampleJob ? (
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--hairline)] pb-5">
               <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-baseline gap-2.5">
                   <span className="text-[14px] font-semibold text-text">
-                    Precomputed sample
+                    {COPY.demoBadge}
                   </span>
                   <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
                     {sampleJob.job_id}
@@ -73,14 +73,25 @@ export default function HomePage() {
 
               <Link
                 href={`/jobs/${encodeURIComponent(sampleJob.job_id)}`}
-                className="text-[13px] font-medium text-coral hover:text-coral-hover"
+                className="group inline-flex items-center gap-1 text-[13px] font-medium text-coral transition-colors hover:text-coral-hover"
               >
-                Open workspace →
+                <span>Open workspace</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                >
+                  →
+                </span>
               </Link>
             </div>
           ) : null}
 
-          <JobList jobs={jobs} loading={loading} error={error} />
+          <JobList
+            jobs={jobs}
+            loading={loading}
+            error={error}
+            onRetry={() => void loadJobs()}
+          />
 
           <footer className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-5 text-[12px] text-text-muted">
             <span>{COPY.licenceLine}</span>

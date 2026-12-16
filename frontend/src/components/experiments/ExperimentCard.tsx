@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Badge, EvidenceBadge } from "@/components/shared/Badge";
 import { COPY } from "@/lib/copy";
@@ -43,7 +44,10 @@ export function ExperimentCard({
   const observedItems = [...rec.visual_evidence, ...rec.shot_evidence];
 
   return (
-    <li className="grid grid-cols-1 gap-6 border-t border-[var(--hairline)] py-8 first:border-t-0 first:pt-2 md:grid-cols-[210px_minmax(0,1fr)] md:gap-10">
+    <li
+      style={{ "--stagger-delay": `${Math.min(index, 8) * 45}ms` } as CSSProperties}
+      className="cutwise-stagger-item grid grid-cols-1 gap-6 border-t border-[var(--hairline)] py-8 first:border-t-0 first:pt-2 md:grid-cols-[210px_minmax(0,1fr)] md:gap-10"
+    >
       <div className="flex flex-col items-start gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-text-secondary uppercase">
@@ -58,10 +62,15 @@ export function ExperimentCard({
 
         <Link
           href={`${workspaceBase}?t=${rec.start_time}`}
-          className="ui-squash inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface-2 px-3.5 py-1.5 text-[12px] font-semibold text-text hover:border-coral hover:bg-surface-warn hover:text-coral"
+          className="group ui-squash inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface-2 px-3.5 py-1.5 text-[12px] font-semibold text-text hover:border-coral hover:bg-surface-warn hover:text-coral"
         >
           <span>Open at {fmtTime(rec.start_time)}</span>
-          <span aria-hidden="true">→</span>
+          <span
+            aria-hidden="true"
+            className="inline-block transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+          >
+            →
+          </span>
         </Link>
       </div>
 

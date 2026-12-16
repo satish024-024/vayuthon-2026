@@ -292,7 +292,7 @@ export function ReportView() {
   const lastTs = timesteps[timesteps.length - 1];
 
   return (
-    <div className="report-root mx-auto flex w-full max-w-4xl flex-col gap-6 py-2 text-[14px] text-text">
+    <div className="cutwise-workspace-enter report-root mx-auto flex w-full max-w-4xl flex-col gap-6 py-2 text-[14px] text-text">
       <header className="flex flex-col gap-4 pb-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1.5">
@@ -307,7 +307,7 @@ export function ReportView() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="no-print ui-squash rounded-full bg-coral px-4 py-2 text-[12.5px] font-semibold text-surface-1 shadow-xs hover:bg-coral-hover"
+            className="no-print ui-hover-lift rounded-full bg-coral px-4 py-2 text-[12.5px] font-semibold text-surface-1 shadow-xs hover:bg-coral-hover"
           >
             Print / Save as PDF
           </button>

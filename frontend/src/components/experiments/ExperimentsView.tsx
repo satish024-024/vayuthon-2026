@@ -18,7 +18,7 @@ type GeneratorOutcome =
   | { kind: "failed"; message: string; validationErrors?: string[] };
 
 export function ExperimentsView() {
-  const { jobId, analysis, recommendations, reload } = useJob();
+  const { jobId, analysis, recommendations, loading, reload } = useJob();
   const [phase, setPhase] = useState<GeneratePhase>("idle");
   const [generatedCount, setGeneratedCount] = useState(0);
   const [localRecs, setLocalRecs] = useState<{
@@ -130,8 +130,38 @@ export function ExperimentsView() {
     }
   }
 
+  if (loading && !analysis) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Loading experiments"
+        className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-4"
+      >
+        <div className="space-y-2 border-b border-[var(--hairline)] pb-5">
+          <div className="h-7 w-52 rounded-full bg-[#EAD9C4]" />
+          <div className="h-3.5 w-80 max-w-full rounded-full bg-[#F0E2D0]" />
+        </div>
+        <div className="divide-y divide-[var(--hairline)]">
+          {[0, 1].map((idx) => (
+            <div key={idx} className="grid grid-cols-1 gap-6 py-7 md:grid-cols-[210px_minmax(0,1fr)]">
+              <div className="space-y-2.5">
+                <div className="h-3 w-24 rounded-full bg-[#F0E2D0]" />
+                <div className="h-6 w-32 rounded-full bg-[#EAD9C4]" />
+              </div>
+              <div className="space-y-2.5">
+                <div className="h-4 w-5/6 rounded-full bg-[#EAD9C4]" />
+                <div className="h-3.5 w-2/3 rounded-full bg-[#F0E2D0]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-2">
+    <div className="cutwise-workspace-enter mx-auto flex w-full max-w-5xl flex-col gap-6 py-2">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline gap-3">

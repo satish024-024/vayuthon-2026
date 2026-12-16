@@ -158,19 +158,22 @@ export function HeroLanding({
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onUploadClick}
+            <a
+              href="#upload"
+              onClick={(e) => {
+                e.preventDefault();
+                onUploadClick();
+              }}
               className="ui-press rounded-full px-3 py-1.5 text-[12.5px] font-medium text-text-secondary hover:text-text"
             >
-              Skip to upload
-            </button>
+              Upload
+            </a>
             {sampleJobId ? (
               <Link
                 href={`/jobs/${encodeURIComponent(sampleJobId)}`}
                 className="ui-press inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface-1 px-4 py-1.5 text-[12.5px] font-medium text-text hover:border-coral hover:text-coral"
               >
-                <span>Open precomputed workspace</span>
+                <span>Explore real sample</span>
                 <span aria-hidden="true">→</span>
               </Link>
             ) : null}
@@ -187,12 +190,12 @@ export function HeroLanding({
             id="hero-headline"
             className="text-[clamp(36px,6vw,64px)] leading-[1.05] font-semibold tracking-[-0.03em] text-text"
           >
-            Inspect every cut{" "}
+            See beyond{" "}
             <span
               style={{ fontFamily: "var(--font-caveat), cursive" }}
               className="relative inline-block px-1 text-[1.16em] font-bold tracking-normal text-coral"
             >
-              before viewers do.
+              the frame.
               <svg
                 aria-hidden="true"
                 viewBox="0 0 220 14"
@@ -212,8 +215,12 @@ export function HeroLanding({
           </h1>
 
           <p className="mt-5 max-w-xl text-[15px] leading-[1.6] text-text-secondary sm:text-[17px]">
-            Align shot boundaries, predicted fMRI cortical response (TRIBE v2,
-            fsaverage5), and grounded editing experiments.
+            Inspect shot boundaries, model-predicted fMRI responses (TRIBE v2,
+            fsaverage5), and timestamped editing experiments.
+          </p>
+
+          <p className="mt-2.5 text-[12.5px] font-medium text-text-muted">
+            Model-predicted fMRI responses. No live neural recording.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -225,6 +232,15 @@ export function HeroLanding({
               <span>Upload your footage</span>
               <span aria-hidden="true">↓</span>
             </button>
+            {sampleJobId ? (
+              <Link
+                href={`/jobs/${encodeURIComponent(sampleJobId)}`}
+                className="ui-press inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--border)] bg-surface-1 px-6 py-3 text-[14px] font-medium text-text hover:border-coral hover:text-coral"
+              >
+                <span>Explore real sample</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -236,11 +252,11 @@ export function HeroLanding({
         </div>
       </section>
 
-      {/* Pinned 3-chapter scroll story (desktop sticky; stacked clean on <lg or reduced-motion) */}
+      {/* Pinned 3-chapter scroll story (desktop 165svh sticky; stacked clean on <lg or reduced-motion) */}
       <section
         ref={storyRef}
         aria-label="How CUTWISE works"
-        className="relative z-10 border-t border-[var(--hairline)] bg-[#FBF5EC] lg:h-[240vh]"
+        className="relative z-10 border-t border-[var(--hairline)] bg-[#FBF5EC] lg:h-[165svh]"
       >
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:px-8 lg:sticky lg:top-0 lg:grid lg:h-[100svh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12 lg:py-0">
           {/* Left: 3 chapters (crossfade on desktop scroll; clean stacked list on mobile/reduced-motion) */}

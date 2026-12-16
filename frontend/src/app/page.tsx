@@ -43,16 +43,20 @@ export default function HomePage() {
     [jobs]
   );
 
-  const scrollToUpload = useCallback(() => {
+  const jumpToUpload = useCallback(() => {
     const el = uploadStageRef.current;
     if (!el) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "start",
-    });
+    if (typeof window !== "undefined") {
+      if (window.location.hash !== "#upload") {
+        window.history.replaceState(null, "", "#upload");
+      }
+    }
+    el.scrollIntoView({ behavior: "auto", block: "start" });
+    const focusTarget =
+      el.querySelector<HTMLElement>('button[aria-label="Browse files"]') ??
+      el.querySelector<HTMLElement>("#stimulus-file-input") ??
+      el;
+    focusTarget.focus({ preventScroll: true });
   }, []);
 
   return (
@@ -60,10 +64,15 @@ export default function HomePage() {
       <main className="flex flex-col">
         <HeroLanding
           sampleJobId={sampleJob?.job_id ?? null}
-          onUploadClick={scrollToUpload}
+          onUploadClick={jumpToUpload}
         />
 
-        <div id="upload-stage" ref={uploadStageRef} className="scroll-mt-2 border-t border-[var(--hairline)]">
+        <div
+          id="upload"
+          ref={uploadStageRef}
+          tabIndex={-1}
+          className="scroll-mt-2 border-t border-[var(--hairline)] outline-none"
+        >
           <UploadPanel
             sampleJobId={sampleJob?.job_id ?? null}
             onJobCompleted={() => void loadJobs()}

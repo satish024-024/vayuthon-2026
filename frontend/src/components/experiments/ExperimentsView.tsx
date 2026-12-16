@@ -24,14 +24,22 @@ export function ExperimentsView() {
   const status = analysis?.status ?? "unknown";
 
   return (
-    <div className="flex flex-col gap-3">
-      <header className="flex flex-col gap-1 border-b border-border pb-2">
-        <h1 className="text-[13px] font-medium text-text">Experiments</h1>
-        <p className="text-[12px] text-text-muted">{COPY.experimentLine}</p>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-2">
+      <header className="flex flex-col gap-2 border-b border-[var(--hairline)] pb-5">
+        <div className="flex items-baseline gap-3">
+          <h1 className="type-display text-text">Editing experiments</h1>
+          <span className="type-mono text-text-muted">
+            {sorted.length}{" "}
+            {sorted.length === 1 ? "experiment" : "experiments"}
+          </span>
+        </div>
+        <p className="max-w-2xl type-body text-text-muted">
+          {COPY.experimentLine}
+        </p>
       </header>
 
       {sorted.length === 0 ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <EmptyState
             reason={
               status === "completed"
@@ -40,38 +48,46 @@ export function ExperimentsView() {
             }
           />
           {recommendationErrors.length > 0 ? (
-            <ul className="flex flex-col gap-1 text-[12px]">
+            <ul className="flex flex-col gap-1.5 text-[12px]">
               {recommendationErrors.map((e, i) => (
                 <li
                   key={`${e.stage}-${i}`}
-                  className="rounded-[var(--radius)] border border-danger bg-surface-2 px-2.5 py-2"
+                  className="rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-3 py-2.5"
                 >
                   <span className="font-mono text-[11px] text-danger">
                     {e.stage}
                   </span>
-                  <p className="text-text">{e.error}</p>
+                  <p className="mt-0.5 text-text">{e.error}</p>
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="divide-y divide-[var(--hairline)] border-b border-[var(--hairline)]">
           {sorted.map((rec, i) => (
             <li
               key={`${rec.start_time}-${rec.end_time}-${i}`}
-              className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface-1 p-3"
+              className="grid grid-cols-1 gap-4 py-6 first:pt-2 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8"
             >
-              <RecommendationCard rec={rec} index={i} />
-              <Link
-                href={`${base}?t=${rec.start_time}`}
-                className="self-start rounded-[var(--radius)] border border-border bg-surface-2 px-2.5 py-1 text-[12px] text-text hover:border-accent"
-              >
-                Open at timestamp{" "}
-                <span className="font-mono tabular-nums">
-                  {fmtTime(rec.start_time)}
+              <div className="flex flex-col items-start gap-2.5">
+                <span className="type-mono text-text-muted">
+                  Experiment {String(i + 1).padStart(2, "0")}
                 </span>
-              </Link>
+                <span className="font-mono text-[18px] font-semibold tracking-tight tabular-nums text-text">
+                  {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}
+                </span>
+                <Link
+                  href={`${base}?t=${rec.start_time}`}
+                  className="ui-press inline-flex items-center rounded-[var(--radius)] border border-border bg-surface-2 px-3 py-1.5 text-[12px] font-medium text-text hover:border-accent hover:text-accent"
+                >
+                  Open at {fmtTime(rec.start_time)}
+                </Link>
+              </div>
+
+              <div className="max-w-2xl">
+                <RecommendationCard rec={rec} index={i} />
+              </div>
             </li>
           ))}
         </ol>

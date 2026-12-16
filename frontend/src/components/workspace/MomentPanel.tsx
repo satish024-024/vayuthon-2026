@@ -33,10 +33,8 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2 border-t border-border py-3 first:border-t-0 first:pt-0">
-      <h3 className="text-[11px] uppercase tracking-wide text-text-muted">
-        {title}
-      </h3>
+    <section className="flex flex-col gap-2.5 border-t border-[var(--hairline)] py-4 first:border-t-0 first:pt-0">
+      <h3 className="text-[12px] font-medium text-text-muted">{title}</h3>
       {children}
     </section>
   );
@@ -59,7 +57,7 @@ function Keyframe({ src, alt }: { src: string; alt: string }) {
       src={src}
       alt={alt}
       onError={() => setFailed(true)}
-      className="aspect-video w-full rounded-[var(--radius)] border border-border bg-surface-2 object-cover"
+      className="aspect-video w-full rounded-[var(--radius)] bg-surface-2 object-cover ring-1 ring-[var(--hairline)]"
     />
   );
 }
@@ -71,7 +69,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <Keyframe
         key={shot.id}
         src={keyframeUrl(jobId, shot.id)}
@@ -94,7 +92,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
           />
         ) : null}
       </dl>
-      <div className="flex items-center gap-2 text-[12px] text-text-muted">
+      <div className="flex items-center justify-between gap-2 text-[12px] text-text-muted">
         <span>Source</span>
         <Badge tone="neutral">{shot.source}</Badge>
       </div>
@@ -131,8 +129,10 @@ function SignalSection({
     );
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      <Badge tone="model">{COPY.evidenceBadges.model}</Badge>
+    <div className="flex flex-col gap-2">
+      <div>
+        <Badge tone="model">{COPY.evidenceBadges.model}</Badge>
+      </div>
       <dl className="flex flex-col">
         {SIGNAL_FIELDS.map((f) => (
           <Stat
@@ -154,14 +154,14 @@ export function MomentPanel() {
 
   if (loading && !analysis) {
     return (
-      <div className="rounded-[var(--radius)] border border-border bg-surface-1 p-3">
+      <div className="py-2">
         <EmptyState reason="Loading analysis." />
       </div>
     );
   }
   if (!analysis) {
     return (
-      <div className="rounded-[var(--radius)] border border-border bg-surface-1 p-3">
+      <div className="py-2">
         <EmptyState reason={error?.message ?? "Analysis is not available."} />
       </div>
     );
@@ -202,19 +202,19 @@ export function MomentPanel() {
   }
 
   return (
-    <div className="flex flex-col rounded-[var(--radius)] border border-border bg-surface-1 p-3 text-[13px]">
-      <Section title="Time">
-        <div className="flex items-baseline justify-between">
-          <span className="font-mono text-[15px] tabular-nums text-text">
+    <div className="flex flex-col text-[13px]">
+      <Section title="Selected moment">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-mono text-[22px] font-semibold tracking-tight tabular-nums text-text">
             {fmtTime(time)}
           </span>
-          <span className="font-mono text-[11px] tabular-nums text-text-muted">
+          <span className="font-mono text-[12px] tabular-nums text-text-muted">
             {time.toFixed(2)} s
           </span>
         </div>
         {segment !== undefined ? (
           <p className="font-mono text-[12px] tabular-nums text-text-muted">
-            Timestep {segment.index} [{segment.start_s.toFixed(2)},{" "}
+            Timestep {segment.index} · [{segment.start_s.toFixed(2)},{" "}
             {segment.end_s.toFixed(2)})
           </p>
         ) : (
@@ -252,7 +252,7 @@ export function MomentPanel() {
             The analysis lists no limitations.
           </p>
         ) : (
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px] text-text-muted">
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-text-muted">
             {analysis.limitations.map((l, i) => (
               <li key={i}>{l}</li>
             ))}

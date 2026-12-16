@@ -38,7 +38,7 @@ function afterClick(action: () => void) {
 }
 
 const CONTROL_CLASS =
-  "h-8 min-w-8 rounded-[var(--radius)] border border-border bg-surface-2 px-2 font-mono text-[12px] tabular-nums text-text disabled:text-text-muted";
+  "ui-press h-8 min-w-8 rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-2 px-2.5 font-mono text-[12px] tabular-nums text-text hover:border-border disabled:text-text-muted";
 
 export function VideoPanel() {
   const { jobId, analysis } = useJob();
@@ -95,137 +95,164 @@ export function VideoPanel() {
 
   if (!analysis || !video) {
     return (
-      <div className="rounded-[var(--radius)] border border-border bg-surface-1 p-4 text-text-muted">
+      <div className="py-4 text-[13px] text-text-muted">
         Analysis is not loaded. Video cannot be shown.
       </div>
     );
   }
 
   return (
-    <section
-      aria-label="Source video"
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface-1 p-3"
-    >
+    <section aria-label="Source video" className="flex flex-col gap-4">
       {activeFailure ? (
         <div
           role="alert"
-          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[var(--radius)] border border-border bg-surface-2 p-4"
+          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[var(--radius)] border border-danger/50 bg-danger/10 p-4 text-[13px]"
         >
-          <p className="text-danger">Video could not be loaded.</p>
-          <p className="font-mono tabular-nums text-text">
+          <p className="font-medium text-danger">Video could not be loaded.</p>
+          <p className="font-mono text-[12px] tabular-nums text-text">
             {activeFailure.status !== null
               ? `HTTP ${activeFailure.status}`
               : "HTTP status unavailable"}
           </p>
-          <p className="text-text-muted">{activeFailure.message}</p>
+          <p className="text-[12px] text-text-muted">{activeFailure.message}</p>
         </div>
       ) : null}
 
-      <video
-        ref={videoRef}
-        key={jobId}
-        src={videoUrl(jobId)}
-        preload="metadata"
-        playsInline
-        aria-label="Source video player"
+      <div
         className={`${
           activeFailure ? "hidden" : "block"
-        } h-auto w-full rounded-[var(--radius)] bg-bg`}
-        onLoadedMetadata={(e) => {
-          e.currentTarget.playbackRate = rate;
-          e.currentTarget.muted = muted;
-        }}
-        onError={(e) => {
-          void handleMediaError(e.currentTarget);
-        }}
-      />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={CONTROL_CLASS}
-          aria-label={playing ? "Pause" : "Play"}
-          onClick={afterClick(() => setPlaying(!getPlayheadState().playing))}
-        >
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          type="button"
-          className={CONTROL_CLASS}
-          aria-label={`Back ${SKIP_SECONDS} second`}
-          onClick={afterClick(() => seekTo(getTime() - SKIP_SECONDS))}
-        >
-          -{SKIP_SECONDS} s
-        </button>
-        <button
-          type="button"
-          className={CONTROL_CLASS}
-          aria-label={`Forward ${SKIP_SECONDS} second`}
-          onClick={afterClick(() => seekTo(getTime() + SKIP_SECONDS))}
-        >
-          +{SKIP_SECONDS} s
-        </button>
-        <span className="font-mono text-[12px] tabular-nums text-text">
-          {fmtTime(time)}
-          <span className="text-text-muted"> / {fmtTime(duration)}</span>
-        </span>
+        } overflow-hidden rounded-[var(--radius)] bg-bg ring-1 ring-[var(--hairline)]`}
+      >
+        <video
+          ref={videoRef}
+          key={jobId}
+          src={videoUrl(jobId)}
+          preload="metadata"
+          playsInline
+          aria-label="Source video player"
+          className="block h-auto w-full bg-bg"
+          onLoadedMetadata={(e) => {
+            e.currentTarget.playbackRate = rate;
+            e.currentTarget.muted = muted;
+          }}
+          onError={(e) => {
+            void handleMediaError(e.currentTarget);
+          }}
+        />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] text-text-muted">Rate</span>
-        {RATES.map((r) => {
-          const selected = rate === r;
-          return (
+      <div className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
             <button
-              key={r}
               type="button"
-              aria-pressed={selected}
               className={`${CONTROL_CLASS} ${
-                selected ? "border-accent text-accent" : ""
+                playing ? "border-accent/60 bg-accent-dim text-accent" : ""
               }`}
-              onClick={afterClick(() => applyRate(r, videoRef.current))}
+              aria-label={playing ? "Pause" : "Play"}
+              onClick={afterClick(() => setPlaying(!getPlayheadState().playing))}
             >
-              {r}x
+              {playing ? "Pause" : "Play"}
             </button>
-          );
-        })}
-        <button
-          type="button"
-          aria-pressed={muted}
-          className={`${CONTROL_CLASS} ${muted ? "border-accent text-accent" : ""}`}
-          onClick={afterClick(() => applyMuted(!muted, videoRef.current))}
-        >
-          {muted ? "Unmute" : "Mute"}
-        </button>
+            <button
+              type="button"
+              className={CONTROL_CLASS}
+              aria-label={`Back ${SKIP_SECONDS} second`}
+              onClick={afterClick(() => seekTo(getTime() - SKIP_SECONDS))}
+            >
+              -{SKIP_SECONDS} s
+            </button>
+            <button
+              type="button"
+              className={CONTROL_CLASS}
+              aria-label={`Forward ${SKIP_SECONDS} second`}
+              onClick={afterClick(() => seekTo(getTime() + SKIP_SECONDS))}
+            >
+              +{SKIP_SECONDS} s
+            </button>
+          </div>
+
+          <span className="font-mono text-[12px] tabular-nums text-text">
+            {fmtTime(time)}
+            <span className="text-text-muted"> / {fmtTime(duration)}</span>
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="mr-1 text-[12px] text-text-muted">Rate</span>
+            {RATES.map((r) => {
+              const selected = rate === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={selected}
+                  className={`${CONTROL_CLASS} ${
+                    selected
+                      ? "border-accent/70 bg-accent-dim text-accent"
+                      : "text-text-muted hover:text-text"
+                  }`}
+                  onClick={afterClick(() => applyRate(r, videoRef.current))}
+                >
+                  {r}x
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={muted}
+            className={`${CONTROL_CLASS} ${
+              muted
+                ? "border-accent/70 bg-accent-dim text-accent"
+                : "text-text-muted hover:text-text"
+            }`}
+            onClick={afterClick(() => applyMuted(!muted, videoRef.current))}
+          >
+            {muted ? "Unmute" : "Mute"}
+          </button>
+        </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[12px]">
-        <dt className="text-text-muted">Resolution</dt>
-        <dd className="font-mono tabular-nums text-text">
-          {video.width > 0 && video.height > 0
-            ? `${video.width} x ${video.height}`
-            : "unknown"}
-        </dd>
-        <dt className="text-text-muted">Frame rate</dt>
-        <dd className="font-mono tabular-nums text-text">
-          {video.fps > 0 ? `${Number(video.fps.toFixed(3))} fps` : "unknown"}
-        </dd>
-        <dt className="text-text-muted">Duration</dt>
-        <dd className="font-mono tabular-nums text-text">
-          {video.duration_s.toFixed(2)} s
-        </dd>
-        <dt className="text-text-muted">Audio</dt>
-        <dd className="text-text">
-          {video.has_audio ? "Audio track present" : "No audio track"}
-        </dd>
+      <dl className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-[12px]">
+        <div className="flex items-baseline justify-between gap-3 py-1.5">
+          <dt className="text-text-muted">Resolution</dt>
+          <dd className="font-mono tabular-nums text-text">
+            {video.width > 0 && video.height > 0
+              ? `${video.width} × ${video.height}`
+              : "unknown"}
+          </dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 py-1.5">
+          <dt className="text-text-muted">Frame rate</dt>
+          <dd className="font-mono tabular-nums text-text">
+            {video.fps > 0 ? `${Number(video.fps.toFixed(3))} fps` : "unknown"}
+          </dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 py-1.5">
+          <dt className="text-text-muted">Duration</dt>
+          <dd className="font-mono tabular-nums text-text">
+            {video.duration_s.toFixed(2)} s
+          </dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 py-1.5">
+          <dt className="text-text-muted">Audio</dt>
+          <dd className="text-text">
+            {video.has_audio ? "Audio track present" : "No audio track"}
+          </dd>
+        </div>
       </dl>
 
       {!video.has_audio ? (
-        <p className="text-[12px] text-text-muted">{NO_AUDIO_TRIBE_NOTE}</p>
+        <p className="border-t border-[var(--hairline)] pt-2.5 text-[12px] leading-relaxed text-text-muted">
+          {NO_AUDIO_TRIBE_NOTE}
+        </p>
       ) : null}
 
       {video.is_demo_precomputed ? (
-        <p className="font-mono text-[11px] uppercase tracking-wide text-text-muted">
+        <p className="border-t border-[var(--hairline)] pt-2.5 font-mono text-[11px] text-text-muted">
           {COPY.demoBadge}
         </p>
       ) : null}

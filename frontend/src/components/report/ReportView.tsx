@@ -38,9 +38,9 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="report-card flex flex-col gap-2 border-t border-border pt-3"
+      className="report-card flex flex-col gap-3 border-t border-[var(--hairline)] pt-6"
     >
-      <h2 id={`${id}-title`} className="text-[14px] font-semibold text-text">
+      <h2 id={`${id}-title`} className="type-title text-text">
         {title}
       </h2>
       {children}
@@ -55,47 +55,53 @@ function formatNumber(value: number, digits: number): string {
 function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-[11px]">
+      <table className="w-full min-w-[640px] border-collapse text-[12px]">
         <thead>
-          <tr className="border-b border-border text-left text-text-muted">
-            <th className="py-1 pr-2 font-normal">#</th>
-            <th className="py-1 pr-2 font-normal">Keyframe</th>
-            <th className="py-1 pr-2 font-normal">Start</th>
-            <th className="py-1 pr-2 font-normal">End</th>
-            <th className="py-1 pr-2 font-normal">Duration</th>
-            <th className="py-1 pr-2 font-normal">Production label</th>
-            <th className="py-1 pr-2 font-normal">Label conf.</th>
-            <th className="py-1 font-normal">Source</th>
+          <tr className="border-b border-border text-left text-[11px] text-text-muted">
+            <th className="py-2 pr-3 font-medium">#</th>
+            <th className="py-2 pr-3 font-medium">Keyframe</th>
+            <th className="py-2 pr-3 font-medium">Start</th>
+            <th className="py-2 pr-3 font-medium">End</th>
+            <th className="py-2 pr-3 font-medium">Duration</th>
+            <th className="py-2 pr-3 font-medium">Production label</th>
+            <th className="py-2 pr-3 font-medium">Label conf.</th>
+            <th className="py-2 font-medium">Source</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-[var(--hairline)]">
           {shots.map((shot) => (
-            <tr key={shot.id} className="border-b border-border align-middle">
-              <td className="py-1 pr-2 font-mono tabular-nums">{shot.index}</td>
-              <td className="py-1 pr-2">
+            <tr key={shot.id} className="align-middle">
+              <td className="py-2 pr-3 font-mono tabular-nums text-text">
+                {shot.index}
+              </td>
+              <td className="py-2 pr-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={shotKeyframeUrl(jobId, shot.id)}
                   alt={`Keyframe for ${shot.id}`}
                   width={96}
                   height={54}
-                  className="w-[96px] border border-border object-cover"
+                  className="w-[96px] rounded-[var(--radius)] object-cover ring-1 ring-[var(--hairline)]"
                 />
               </td>
-              <td className="py-1 pr-2 font-mono tabular-nums">
+              <td className="py-2 pr-3 font-mono tabular-nums text-text">
                 {fmtTime(shot.start_s)}
               </td>
-              <td className="py-1 pr-2 font-mono tabular-nums">
+              <td className="py-2 pr-3 font-mono tabular-nums text-text">
                 {fmtTime(shot.end_s)}
               </td>
-              <td className="py-1 pr-2 font-mono tabular-nums">
+              <td className="py-2 pr-3 font-mono tabular-nums text-text-muted">
                 {formatNumber(shot.end_s - shot.start_s, 2)} s
               </td>
-              <td className="py-1 pr-2">{shot.production_label ?? "no label"}</td>
-              <td className="py-1 pr-2 font-mono tabular-nums">
+              <td className="py-2 pr-3 text-text">
+                {shot.production_label ?? "no label"}
+              </td>
+              <td className="py-2 pr-3 font-mono tabular-nums text-text-muted">
                 {formatNumber(shot.label_confidence, 2)}
               </td>
-              <td className="py-1 font-mono">{shot.source}</td>
+              <td className="py-2 font-mono text-[11px] text-text-muted">
+                {shot.source}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -119,7 +125,9 @@ function StaticGraph({
   const plotH = h - padT - padB;
   const maxV = Math.max(
     1e-9,
-    ...series.map((p) => (Number.isFinite(p.mean_abs_response) ? p.mean_abs_response : 0))
+    ...series.map((p) =>
+      Number.isFinite(p.mean_abs_response) ? p.mean_abs_response : 0
+    )
   );
   const yFor = (v: number) => padT + plotH - (v / maxV) * plotH;
   const points = series
@@ -152,13 +160,29 @@ function StaticGraph({
           y2={padT + plotH}
           style={{ stroke: "var(--border)" }}
         />
-        <text x={padL - 6} y={padT + 4} textAnchor="end" className="font-mono" style={{ fill: "var(--text-muted)", fontSize: 10 }}>
+        <text
+          x={padL - 6}
+          y={padT + 4}
+          textAnchor="end"
+          className="font-mono"
+          style={{ fill: "var(--text-muted)", fontSize: 10 }}
+        >
           {formatNumber(maxV, 3)}
         </text>
-        <text x={padL - 6} y={padT + plotH} textAnchor="end" className="font-mono" style={{ fill: "var(--text-muted)", fontSize: 10 }}>
+        <text
+          x={padL - 6}
+          y={padT + plotH}
+          textAnchor="end"
+          className="font-mono"
+          style={{ fill: "var(--text-muted)", fontSize: 10 }}
+        >
           0
         </text>
-        <text x={padL} y={padT - 10} style={{ fill: "var(--text-muted)", fontSize: 10 }}>
+        <text
+          x={padL}
+          y={padT - 10}
+          style={{ fill: "var(--text-muted)", fontSize: 10 }}
+        >
           mean_abs_response (model units)
         </text>
         {ticks.map((t) => (
@@ -192,7 +216,7 @@ function StaticGraph({
           <polyline
             points={points}
             fill="none"
-            style={{ stroke: "var(--text)", strokeWidth: 1.2 }}
+            style={{ stroke: "var(--text)", strokeWidth: 1.4 }}
           />
         ) : null}
       </svg>
@@ -215,13 +239,15 @@ export function ReportView() {
 
   if (!analysis) {
     return (
-      <NotAvailable
-        reason={
-          loading
-            ? "Loading analysis.json."
-            : (error?.message ?? "analysis.json was not returned by the backend.")
-        }
-      />
+      <div className="mx-auto w-full max-w-4xl py-6">
+        <NotAvailable
+          reason={
+            loading
+              ? "Loading analysis.json."
+              : (error?.message ?? "analysis.json was not returned by the backend.")
+          }
+        />
+      </div>
     );
   }
 
@@ -252,42 +278,51 @@ export function ReportView() {
   const lastTs = timesteps[timesteps.length - 1];
 
   return (
-    <div className="report-root flex flex-col gap-4 text-[13px] text-text">
-      <div className="no-print flex justify-end">
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="rounded-[var(--radius)] border border-border bg-surface-2 px-3 py-1.5 text-xs text-text hover:border-accent"
-        >
-          Print / Save as PDF
-        </button>
-      </div>
+    <div className="report-root mx-auto flex w-full max-w-4xl flex-col gap-7 py-2 text-[14px] text-text">
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="type-display text-text">CUTWISE analysis report</h1>
+            {video.is_demo_precomputed ? (
+              <div>
+                <span className="inline-flex items-center rounded-[var(--radius)] bg-accent-dim px-2 py-0.5 text-[11px] font-medium text-accent">
+                  {COPY.demoBadge}
+                </span>
+              </div>
+            ) : null}
+          </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-[16px] font-semibold text-text">
-            CUTWISE analysis report
-          </h1>
-          {video.is_demo_precomputed ? (
-            <span className="rounded-[var(--radius)] border border-accent bg-accent-dim px-2 py-0.5 text-[11px] text-text">
-              {COPY.demoBadge}
-            </span>
-          ) : null}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="no-print ui-press rounded-[var(--radius)] border border-border bg-surface-2 px-3.5 py-2 text-[12px] font-medium text-text hover:border-accent hover:text-accent"
+          >
+            Print / Save as PDF
+          </button>
         </div>
-        <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           <Stat label="Job ID" value={analysis.job_id} />
           <Stat label="Generated at" value={generatedAt ?? "pending"} />
           <Stat label="Analysis status" value={analysis.status} />
           <Stat label="Predicted neural response" value={neural.status} />
         </dl>
         <ScienceNote>{COPY.notLiveScan}</ScienceNote>
-      </div>
+      </header>
 
       <Section id="video" title="Video">
-        <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           <Stat label="Source file" value={video.file} />
-          <Stat label="Duration" value={formatNumber(video.duration_s, 2)} unit="s" />
-          <Stat label="Frame rate" value={formatNumber(video.fps, 2)} unit="fps" />
+          <Stat
+            label="Duration"
+            value={formatNumber(video.duration_s, 2)}
+            unit="s"
+          />
+          <Stat
+            label="Frame rate"
+            value={formatNumber(video.fps, 2)}
+            unit="fps"
+          />
           <Stat label="Resolution" value={`${video.width} × ${video.height}`} />
           <Stat label="Audio track" value={video.has_audio ? "yes" : "no"} />
           <Stat label="Shots" value={String(shots.length)} />
@@ -295,22 +330,32 @@ export function ReportView() {
       </Section>
 
       <Section id="status" title="Analysis status and model metadata">
-        <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-          <Stat label="Contract version" value={String(analysis.contract_version)} />
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          <Stat
+            label="Contract version"
+            value={String(analysis.contract_version)}
+          />
           <Stat label="Model" value={neural.model} />
           <Stat label="Licence" value={neural.licence} />
-          <Stat label="Modalities" value={neural.modalities.join(", ") || "none listed"} />
+          <Stat
+            label="Modalities"
+            value={neural.modalities.join(", ") || "none listed"}
+          />
           <Stat label="Mesh" value={neural.mesh} />
           <Stat label="Vertices" value={String(neural.vertices)} />
           <Stat label="Timesteps" value={String(timesteps.length)} />
           <Stat label="Predictions file" value={neural.predictions_file} />
-          <Stat label="Hemodynamic offset" value={formatNumber(neural.hemodynamic_offset_s, 1)} unit="s" />
+          <Stat
+            label="Hemodynamic offset"
+            value={formatNumber(neural.hemodynamic_offset_s, 1)}
+            unit="s"
+          />
           <Stat label="Offset applied by" value={neural.offset_applied_by} />
         </dl>
         {stageErrors.length === 0 ? (
-          <p className="text-text-muted">No stage errors recorded.</p>
+          <p className="type-caption">No stage errors recorded.</p>
         ) : (
-          <ul className="flex list-disc flex-col gap-0.5 pl-4 text-[12px]">
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px]">
             {stageErrors.map((e, i) => (
               <li key={`${e.stage}-${i}`}>
                 <span className="font-mono">{e.stage}</span>: {e.error}
@@ -337,14 +382,18 @@ export function ReportView() {
         ) : series.length === 0 ? (
           <NotAvailable reason="signal_summary.json contains no series points." />
         ) : (
-          <>
-            <StaticGraph series={series} duration={video.duration_s} recStarts={recStarts} />
+          <div className="flex flex-col gap-2">
+            <StaticGraph
+              series={series}
+              duration={video.duration_s}
+              recStarts={recStarts}
+            />
             <ScienceNote>{COPY.unitText}</ScienceNote>
             <ScienceNote>
               {COPY.offsetNotes[neural.offset_applied_by] ??
                 "Offset handling is not recorded in analysis.json."}
             </ScienceNote>
-          </>
+          </div>
         )}
       </Section>
 
@@ -352,16 +401,18 @@ export function ReportView() {
         {!neuralCompleted ? (
           <NotAvailable reason={neuralReason} />
         ) : sortedRecs.length === 0 ? (
-          <p className="text-text-muted">No recommendations in this job, so no cortical snapshots.</p>
+          <p className="type-caption">
+            No recommendations in this job, so no cortical snapshots.
+          </p>
         ) : snapshots.length === 0 ? (
           <NotAvailable reason="No recommendation start time maps to a timestep in analysis.json." />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
               {snapshots.map((s) => {
                 const ts = timesteps[s.index];
                 return (
-                  <figure key={s.index} className="flex flex-col gap-1">
+                  <figure key={s.index} className="flex flex-col gap-1.5">
                     <BrainSnapshot index={s.index} view="left" size={200} />
                     <figcaption className="font-mono text-[11px] tabular-nums text-text-muted">
                       timestep {ts.index}, [{ts.start_s.toFixed(2)},{" "}
@@ -384,7 +435,9 @@ export function ReportView() {
         <ScienceNote>{COPY.experimentLine}</ScienceNote>
         {sortedRecs.length === 0 ? (
           <>
-            <p className="text-text-muted">No recommendations generated for this job.</p>
+            <p className="type-caption">
+              No recommendations generated for this job.
+            </p>
             {recordedRecStageErrors.map((e, i) => (
               <p key={i} className="text-[12px] text-danger">
                 {e.stage}: {e.error}
@@ -392,9 +445,11 @@ export function ReportView() {
             ))}
           </>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="divide-y divide-[var(--hairline)]">
             {sortedRecs.map((rec, i) => (
-              <RecommendationCard key={`${rec.start_time}-${i}`} rec={rec} index={i} />
+              <div key={`${rec.start_time}-${i}`} className="py-4 first:pt-1">
+                <RecommendationCard rec={rec} index={i} />
+              </div>
             ))}
           </div>
         )}
@@ -415,20 +470,28 @@ export function ReportView() {
           />
         )}
         {signal?.parameters ? (
-          <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-surface-2 p-2 font-mono text-[11px] tabular-nums text-text">
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-[var(--radius)] bg-surface-1/80 p-3 font-mono text-[11px] tabular-nums text-text ring-1 ring-[var(--hairline)]">
             {JSON.stringify(signal.parameters, null, 2)}
           </pre>
         ) : (
           <NotAvailable reason="signal_summary.json has no parameters." />
         )}
-        <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           <Stat
             label="First timestep"
-            value={firstTs ? `[${firstTs.start_s.toFixed(2)}, ${firstTs.end_s.toFixed(2)})` : "n/a"}
+            value={
+              firstTs
+                ? `[${firstTs.start_s.toFixed(2)}, ${firstTs.end_s.toFixed(2)})`
+                : "n/a"
+            }
           />
           <Stat
             label="Last timestep"
-            value={lastTs ? `[${lastTs.start_s.toFixed(2)}, ${lastTs.end_s.toFixed(2)})` : "n/a"}
+            value={
+              lastTs
+                ? `[${lastTs.start_s.toFixed(2)}, ${lastTs.end_s.toFixed(2)})`
+                : "n/a"
+            }
           />
           <Stat label="Offset applied by" value={neural.offset_applied_by} />
         </dl>
@@ -444,7 +507,7 @@ export function ReportView() {
         {limitations.length === 0 ? (
           <NotAvailable reason="analysis.json lists no limitations." />
         ) : (
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px]">
+          <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-text-muted">
             {limitations.map((l, i) => (
               <li key={i}>{l}</li>
             ))}
@@ -454,7 +517,7 @@ export function ReportView() {
       </Section>
 
       <Section id="licence" title="Licence and attribution">
-        <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           <Stat label="Model" value={neural.model} />
           <Stat label="Licence" value={neural.licence} />
         </dl>

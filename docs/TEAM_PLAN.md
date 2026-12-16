@@ -30,3 +30,9 @@
 5. Genuine same-video job: TRIBE on sample in Colab -> import -> brain panel live
 6. LLM recommendations (Gemini free -> Sonnet -> NVIDIA backup chain), validator already in backend
 7. E2E test (spec Step 7), polish (Step 8), cached demo, pitch rehearsal
+
+## Token discipline (Satish, 16 Dec 10:08 IST; 11.5+ Kiro credits already used)
+- Big models NEVER for git commit/push, verification, file moves, status checks — Luffy does those free.
+- Sonnet: architecture/review only, small chunks. Opus: only if Sonnet fails a hard problem, Satish informed.
+- Haiku: bounded code tasks only. agy flash/low default; pro/high only brain-viz-class hard tasks.
+- Prefer agy/OpenCode-free over Kiro when quality equal. Every Kiro call must justify itself.

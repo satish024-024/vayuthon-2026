@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { listJobs, ApiError } from "@/lib/api";
 import { COPY } from "@/lib/copy";
 import type { JobListItem } from "@/lib/types";
+import { HeroLanding } from "@/components/home/HeroLanding";
 import { JobList } from "@/components/home/JobList";
 import { UploadPanel } from "@/components/home/UploadPanel";
 
@@ -12,6 +13,7 @@ export default function HomePage() {
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const uploadStageRef = useRef<HTMLDivElement | null>(null);
 
   const loadJobs = useCallback(async () => {
     setError(null);
@@ -41,13 +43,32 @@ export default function HomePage() {
     [jobs]
   );
 
+  const scrollToUpload = useCallback(() => {
+    const el = uploadStageRef.current;
+    if (!el) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#FBF5EC] text-text">
       <main className="flex flex-col">
-        <UploadPanel
+        <HeroLanding
           sampleJobId={sampleJob?.job_id ?? null}
-          onJobCompleted={() => void loadJobs()}
+          onUploadClick={scrollToUpload}
         />
+
+        <div id="upload-stage" ref={uploadStageRef} className="scroll-mt-2 border-t border-[var(--hairline)]">
+          <UploadPanel
+            sampleJobId={sampleJob?.job_id ?? null}
+            onJobCompleted={() => void loadJobs()}
+          />
+        </div>
 
         {/* Below-the-fold hairline rows for precomputed analysis + recent jobs */}
         <section

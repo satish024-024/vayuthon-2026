@@ -43,7 +43,7 @@ export default function HomePage() {
     };
   }, []);
 
-  // Newest job with is_demo_precomputed and neural_status === "completed"
+  // Newest job with is_demo_precomputed and neural_status === "completed".
   // listJobs() returns newest first.
   const sampleJob = useMemo(
     () =>
@@ -55,65 +55,85 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-bg text-text">
-      <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
-        <header className="flex flex-col gap-2 border-b border-border pb-5">
-          <div className="flex items-baseline justify-between gap-4">
-            <h1 className="font-mono text-base font-semibold tracking-tight text-text">
-              CUTWISE
-            </h1>
-            <span className="font-mono text-xs text-text-muted">
-              {COPY.licenceLine}
-            </span>
-          </div>
-          <p className="max-w-2xl text-sm text-text-muted">
-            {COPY.brainAlwaysOnLabel}
-          </p>
+      <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-8 sm:px-8 sm:py-12">
+        <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+          <span className="font-mono text-[13px] font-semibold tracking-[0.14em] text-text">
+            CUTWISE
+          </span>
+          <span className="type-mono text-text-muted">{COPY.licenceLine}</span>
         </header>
 
-        <main className="grid grid-cols-1 gap-6 md:grid-cols-[1.05fr_0.95fr]">
-          <div className="flex flex-col gap-6">
-            <UploadPanel />
-
-            <section className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface-1 p-5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-medium text-text">
-                  Precomputed sample
-                </h2>
-                {sampleJob && (
-                  <span className="font-mono text-xs text-text-muted tabular-nums">
-                    {sampleJob.job_id}
-                  </span>
-                )}
-              </div>
-
-              {sampleJob ? (
-                <Link
-                  href={`/jobs/${encodeURIComponent(sampleJob.job_id)}`}
-                  className="inline-flex items-center justify-center rounded-[var(--radius)] border border-accent bg-accent-dim px-4 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-bg"
-                >
-                  Open sample
-                </Link>
-              ) : (
-                <div className="flex flex-col gap-1.5">
-                  <button
-                    type="button"
-                    disabled
-                    className="inline-flex cursor-not-allowed items-center justify-center rounded-[var(--radius)] border border-border bg-surface-2 px-4 py-2 text-xs font-medium text-text-muted opacity-60"
-                  >
-                    Open sample
-                  </button>
-                  <p className="text-xs text-text-muted">
-                    No precomputed sample available
-                  </p>
-                </div>
-              )}
-            </section>
+        <section
+          aria-labelledby="hero-heading"
+          className="grid grid-cols-1 gap-8 border-b border-[var(--hairline)] pb-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end"
+        >
+          <div className="flex flex-col gap-4">
+            <h1
+              id="hero-heading"
+              className="max-w-xl text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-text sm:text-[34px]"
+            >
+              Shot structure alongside predicted fMRI response
+            </h1>
+            <p className="max-w-xl type-body text-text-muted">
+              Inspect shot boundaries from{" "}
+              <span className="font-mono text-[13px] text-text">rea-video</span>{" "}
+              synchronized with{" "}
+              <span className="font-mono text-[13px] text-text">TRIBE v2</span>{" "}
+              cortical predictions on the fsaverage5 surface, then design
+              timestamped editing experiments.
+            </p>
           </div>
 
+          <div className="flex flex-col gap-3 border-t border-[var(--hairline)] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[13px] font-medium text-text">
+                Precomputed sample
+              </span>
+              {sampleJob ? (
+                <span className="type-mono text-text-muted">
+                  {sampleJob.job_id}
+                </span>
+              ) : null}
+            </div>
+
+            {sampleJob ? (
+              <>
+                <p className="type-caption">
+                  {sampleJob.duration_s.toFixed(1)} s video, {sampleJob.shots}{" "}
+                  shots, TRIBE v2 cortical predictions imported.
+                </p>
+                <Link
+                  href={`/jobs/${encodeURIComponent(sampleJob.job_id)}`}
+                  className="ui-press inline-flex items-center justify-center rounded-[var(--radius)] bg-accent px-4 py-2.5 text-[13px] font-medium text-bg transition-colors duration-150 hover:bg-accent/90 motion-reduce:transition-none"
+                >
+                  Open sample workspace
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex cursor-not-allowed items-center justify-center rounded-[var(--radius)] bg-surface-2 px-4 py-2.5 text-[13px] font-medium text-text-muted opacity-60"
+                >
+                  Open sample workspace
+                </button>
+                <p className="type-caption">
+                  {loading
+                    ? "Checking backend for precomputed sample…"
+                    : "No precomputed sample available"}
+                </p>
+              </>
+            )}
+          </div>
+        </section>
+
+        <main className="grid grid-cols-1 gap-10 md:grid-cols-[1.05fr_0.95fr]">
+          <UploadPanel />
           <JobList jobs={jobs} loading={loading} error={error} />
         </main>
 
-        <footer className="rounded-[var(--radius)] border border-border bg-surface-1 px-4 py-3 text-xs text-text-muted">
+        <footer className="border-t border-[var(--hairline)] pt-5 text-[12px] leading-relaxed text-text-muted">
           {COPY.notLiveScan}
         </footer>
       </div>

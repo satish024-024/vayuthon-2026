@@ -11,10 +11,25 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import core
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://neuroscene-ai.vercel.app",
+]
+
+
+def _cors_origins() -> list[str]:
+    raw = os.environ.get("CUTWISE_CORS_ORIGINS", "").strip()
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+    return origins or list(DEFAULT_CORS_ORIGINS)
+
+
 app = FastAPI(title="NeuroScene AI backend", version="1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=_cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Timesteps", "X-Vertices", "X-Dtype", "Content-Length"],

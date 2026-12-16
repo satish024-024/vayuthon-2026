@@ -472,3 +472,35 @@ def test_tribe_failover_chain(tmp_path, monkeypatch):
     assert a3["neural"]["provider"] == "unavailable"
     err_msgs = [e["error"] for e in a3["stage_errors"] if e["stage"] == "running_tribe"]
     assert err_msgs and "primary:" in err_msgs[0] and "secondary:" in err_msgs[0]
+
+
+def test_cors_origins_env_and_vercel_default(monkeypatch):
+    import importlib
+    from fastapi.testclient import TestClient
+    import backend.app as backend_app
+
+    try:
+        monkeypatch.delenv("CUTWISE_CORS_ORIGINS", raising=False)
+        assert "https://neuroscene-ai.vercel.app" in backend_app._cors_origins()
+
+        monkeypatch.setenv(
+            "CUTWISE_CORS_ORIGINS",
+            " https://custom.example.com/ , http://localhost:3000 ",
+        )
+        reloaded = importlib.reload(backend_app)
+        assert reloaded._cors_origins() == [
+            "https://custom.example.com",
+            "http://localhost:3000",
+        ]
+        res = TestClient(reloaded.app).options(
+            "/jobs",
+            headers={
+                "Origin": "https://custom.example.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == "https://custom.example.com"
+    finally:
+        monkeypatch.delenv("CUTWISE_CORS_ORIGINS", raising=False)
+        importlib.reload(backend_app)

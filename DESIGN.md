@@ -30,3 +30,13 @@ Monochrome stage, one saturated signal. The brain activity is the only color tha
 
 ## References for inspiration (steal structure, never assets)
 - aidemos.atmeta.com/tribev2 (brain presentation), land-book.com, httpster.net, component.gallery, uiverse.io (single components only), awesome-design-md (VoltAgent) for DESIGN.md format.
+
+## High-craft transitions (Satish reference, 16 Dec)
+Use where they fit, never decoration-only:
+- Tap pill glide: segmented controls (view presets, series) — active pill slides, 250ms spring.
+- Button-to-progress: Analyze button morphs into real upload progress, then stage pipeline.
+- Skeleton handoff: processing skeleton morphs into workspace layout, no layout jump.
+- Toggle squash: preset/toggle press squash 0.97 scale, spring back.
+- Magnetic button: hero CTA only, desktop pointer, subtle 4px pull.
+- Origin-aware menu: menus scale/fade from trigger origin.
+Skip: hold-to-confirm, search expand, velocity tilt, liquid heart (no fit here).

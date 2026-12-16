@@ -19,6 +19,7 @@ import {
   getVertices,
 } from "./api";
 import { COPY } from "./copy";
+import { loadCorticalMesh } from "./mesh";
 import type { Analysis, Recommendation, SignalSummary } from "./types";
 
 export type VerticesState =
@@ -79,6 +80,10 @@ export function JobProvider({
         setAnalysis(data);
 
         if (data.status === "completed") {
+          if (data.neural.status === "completed") {
+            // Warm the static cortical mesh cache in parallel with signal & recs.
+            void loadCorticalMesh().catch(() => undefined);
+          }
           const [recs, sig] = await Promise.all([
             getRecommendations(jobId).catch(() => [] as Recommendation[]),
             data.neural.status === "completed"

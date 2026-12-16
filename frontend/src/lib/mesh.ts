@@ -190,8 +190,8 @@ export function loadCorticalMesh(basePath = "/mesh"): Promise<CorticalMesh> {
   const promise = (async () => {
     try {
       const [metaRes, binRes] = await Promise.all([
-        fetch(`${basePath}/fsaverage5_inflated.json`, { cache: "no-store" }),
-        fetch(`${basePath}/fsaverage5_inflated.bin`, { cache: "no-store" }),
+        fetch(`${basePath}/fsaverage5_inflated.json`, { cache: "force-cache" }),
+        fetch(`${basePath}/fsaverage5_inflated.bin`, { cache: "force-cache" }),
       ]);
 
       if (!metaRes.ok) {

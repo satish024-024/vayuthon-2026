@@ -8,6 +8,8 @@ import {
   VERTEX_COUNT,
   computeScale,
   fillColors,
+  fillInterpolatedColors,
+  srgbToLinear,
 } from "./colormap";
 
 function expectRgbClose(
@@ -168,5 +170,39 @@ describe("fillColors", () => {
     expect(() =>
       fillColors(data, 0, { limit: 1, method: "test" }, new Float32Array(100))
     ).toThrow();
+  });
+});
+
+describe("srgbToLinear & fillInterpolatedColors", () => {
+  it("converts sRGB to linear-sRGB within 1e-4 of exact IEC curve", () => {
+    const samples = new Float32Array([0, 0.02, 0.04045, 0.25, 0.5, 0.78, 1]);
+    const out = new Float32Array(samples.length);
+    srgbToLinear(samples, out);
+
+    for (let i = 0; i < samples.length; i++) {
+      const c = samples[i];
+      const expected =
+        c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      expect(Math.abs(out[i] - expected)).toBeLessThan(1e-4);
+    }
+  });
+
+  it("produces exact endpoint colours at alpha 0 and 1 and blends at 0.5", () => {
+    const data = new Float32Array(2 * VERTEX_COUNT);
+    data[0] = -1;
+    data[VERTEX_COUNT] = 1;
+    const scale = { limit: 1, method: "test" };
+
+    const out0 = new Float32Array(VERTEX_COUNT * 3);
+    const out1 = new Float32Array(VERTEX_COUNT * 3);
+    const outMid = new Float32Array(VERTEX_COUNT * 3);
+
+    fillInterpolatedColors(data, 0, 1, 0, scale, out0);
+    fillInterpolatedColors(data, 0, 1, 1, scale, out1);
+    fillInterpolatedColors(data, 0, 1, 0.5, scale, outMid);
+
+    expectRgbClose(out0, 0, PALETTE.neg);
+    expectRgbClose(out1, 0, PALETTE.pos);
+    expectRgbClose(outMid, 0, PALETTE.neutral);
   });
 });

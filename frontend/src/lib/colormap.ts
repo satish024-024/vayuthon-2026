@@ -3,32 +3,32 @@ export const LUT_SIZE = 256;
 export const NEUTRAL_LUT_INDEX = 127;
 
 /**
- * Signed diverging cortical palette:
- * cool cobalt negative (#2E80CC) -> porcelain-white inactive cortex (#E8E6E2) ->
- * hot-metal positive ramp (deep red -> red-orange -> amber -> white-hot #FFE07A).
+ * Signed diverging cortical palette on porcelain cortex:
+ * teal-blue negative (#009EA8 -> #2E9BFF) -> porcelain cortex (#EBE7E0) ->
+ * hot-metal positive ramp (deep red -> coral #FF5A5F -> orange -> amber #FFB020).
  */
 export const PALETTE = {
-  neg: [46, 128, 204] as const,
-  neutral: [232, 230, 226] as const,
-  pos: [255, 224, 122] as const,
+  neg: [0, 158, 168] as const,
+  neutral: [235, 231, 224] as const,
+  pos: [255, 176, 32] as const,
 } as const;
 
 type RgbStop = readonly [number, number, number];
 
 const NEG_STOPS: readonly { t: number; rgb: RgbStop }[] = [
   { t: 0.0, rgb: PALETTE.neg },
-  { t: 0.32, rgb: [76, 152, 214] },
-  { t: 0.66, rgb: [156, 198, 228] },
-  { t: 0.86, rgb: [212, 220, 226] },
+  { t: 0.34, rgb: [46, 155, 255] },
+  { t: 0.68, rgb: [138, 203, 240] },
+  { t: 0.87, rgb: [210, 224, 232] },
   { t: 1.0, rgb: PALETTE.neutral },
 ];
 
 const POS_STOPS: readonly { t: number; rgb: RgbStop }[] = [
   { t: 0.0, rgb: PALETTE.neutral },
-  { t: 0.14, rgb: [224, 200, 190] },
-  { t: 0.34, rgb: [180, 38, 28] },
-  { t: 0.58, rgb: [228, 76, 22] },
-  { t: 0.8, rgb: [246, 152, 34] },
+  { t: 0.14, rgb: [232, 186, 176] },
+  { t: 0.34, rgb: [217, 43, 58] },
+  { t: 0.58, rgb: [255, 90, 95] },
+  { t: 0.8, rgb: [255, 132, 31] },
   { t: 1.0, rgb: PALETTE.pos },
 ];
 
@@ -348,16 +348,46 @@ export function fillInterpolatedColors(
   return { nanCount, clampedLow, clampedHigh };
 }
 
-function srgbChannelToLinear(c: number): number {
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+const scaleCache = new WeakMap<Float32Array, ColorScale>();
+
+/** Returns cached symmetric p98 scale for a vertex Float32Array. */
+export function getCachedScale(data: Float32Array): ColorScale {
+  const existing = scaleCache.get(data);
+  if (existing) return existing;
+  const computed = computeScale(data);
+  scaleCache.set(data, computed);
+  return computed;
 }
 
+const SRGB_LUT_STEPS = 1024;
+const SRGB_TO_LINEAR_LUT = (() => {
+  const lut = new Float32Array(SRGB_LUT_STEPS + 1);
+  for (let i = 0; i <= SRGB_LUT_STEPS; i++) {
+    const c = i / SRGB_LUT_STEPS;
+    lut[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+  return lut;
+})();
+
 /**
- * Converts sRGB [0..1] triplets to linear-sRGB in place for WebGL BufferAttributes.
+ * Converts sRGB [0..1] triplets to linear-sRGB in place for WebGL BufferAttributes
+ * via a precomputed 1024-step interpolated lookup table (avoids per-vertex Math.pow).
  */
 export function srgbToLinear(srcSrgb: Float32Array, dstLinear: Float32Array): void {
   const len = Math.min(srcSrgb.length, dstLinear.length);
+  const lut = SRGB_TO_LINEAR_LUT;
   for (let i = 0; i < len; i++) {
-    dstLinear[i] = srgbChannelToLinear(srcSrgb[i]);
+    const c = srcSrgb[i];
+    if (c <= 0) {
+      dstLinear[i] = 0;
+    } else if (c >= 1) {
+      dstLinear[i] = 1;
+    } else {
+      const scaled = c * SRGB_LUT_STEPS;
+      const idx = scaled | 0;
+      const frac = scaled - idx;
+      const lo = lut[idx];
+      dstLinear[i] = lo + (lut[idx + 1] - lo) * frac;
+    }
   }
 }

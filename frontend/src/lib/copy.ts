@@ -13,6 +13,8 @@ export const COPY = {
   vertexStripLabel: "Vertex-index order, not anatomical",
   unitText: "model output units as returned by TRIBE v2 (not calibrated BOLD %)",
   demoBadge: "Precomputed sample analysis",
+  noAudioTribeNote:
+    "No audio track in the source video. The TRIBE v2 audio modality input is absent for this job.",
   offsetNotes: {
     "none-verified":
       "Hemodynamic offset (~5 s) handling not verified for this run. Graph x is the segment start returned by the model. Do not read a response as caused by the shot shown at the same instant.",

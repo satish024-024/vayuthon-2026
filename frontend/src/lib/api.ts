@@ -189,7 +189,7 @@ export async function getVertices(jobId: string): Promise<VerticesResponse> {
 
 export async function uploadVideo(file: File): Promise<{ job_id: string }> {
   const form = new FormData();
-  form.append("file", file);
+  form.append("video", file);
   return fetchJson<{ job_id: string }>("/jobs", {
     method: "POST",
     body: form,

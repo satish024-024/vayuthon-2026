@@ -1,3 +1,8 @@
+---
+name: frontend-design
+description: frontend-design skill for CUTWISE team
+---
+
 
 
 # Frontend Design

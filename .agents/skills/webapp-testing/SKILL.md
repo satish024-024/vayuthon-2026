@@ -1,3 +1,8 @@
+---
+name: webapp-testing
+description: webapp-testing skill for CUTWISE team
+---
+
 
 
 # Web Application Testing

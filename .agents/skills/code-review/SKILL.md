@@ -1,3 +1,8 @@
+---
+name: code-review
+description: code-review skill for CUTWISE team
+---
+
 
 
 Two-axis review of the diff between `HEAD` and a fixed point the user supplies:

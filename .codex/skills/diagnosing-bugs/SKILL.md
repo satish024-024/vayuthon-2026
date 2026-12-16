@@ -1,3 +1,8 @@
+---
+name: diagnosing-bugs
+description: diagnosing-bugs skill for CUTWISE team
+---
+
 
 
 # Diagnosing Bugs

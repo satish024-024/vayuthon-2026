@@ -1,3 +1,8 @@
+---
+name: verify-ui
+description: verify-ui skill for CUTWISE team
+---
+
 
 
 # Verify UI

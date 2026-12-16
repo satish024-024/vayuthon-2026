@@ -3,19 +3,34 @@ export const LUT_SIZE = 256;
 export const NEUTRAL_LUT_INDEX = 127;
 
 /**
- * Diverging palette endpoints matching design tokens:
- * cool slate-blue negative (#4A88B2) -> cortical neutral mid (#42484F) -> warm amber positive (#F0A840).
+ * Signed diverging cortical palette:
+ * cool cobalt negative (#2E80CC) -> porcelain-white inactive cortex (#E8E6E2) ->
+ * hot-metal positive ramp (deep red -> red-orange -> amber -> white-hot #FFE07A).
  */
 export const PALETTE = {
-  neg: [82, 148, 192] as const,
-  neutral: [68, 74, 82] as const,
-  pos: [240, 168, 64] as const,
+  neg: [46, 128, 204] as const,
+  neutral: [232, 230, 226] as const,
+  pos: [255, 224, 122] as const,
 } as const;
 
-const MID_STOPS = {
-  negMid: [68, 114, 146] as const,
-  posMid: [162, 122, 74] as const,
-} as const;
+type RgbStop = readonly [number, number, number];
+
+const NEG_STOPS: readonly { t: number; rgb: RgbStop }[] = [
+  { t: 0.0, rgb: PALETTE.neg },
+  { t: 0.32, rgb: [76, 152, 214] },
+  { t: 0.66, rgb: [156, 198, 228] },
+  { t: 0.86, rgb: [212, 220, 226] },
+  { t: 1.0, rgb: PALETTE.neutral },
+];
+
+const POS_STOPS: readonly { t: number; rgb: RgbStop }[] = [
+  { t: 0.0, rgb: PALETTE.neutral },
+  { t: 0.14, rgb: [224, 200, 190] },
+  { t: 0.34, rgb: [180, 38, 28] },
+  { t: 0.58, rgb: [228, 76, 22] },
+  { t: 0.8, rgb: [246, 152, 34] },
+  { t: 1.0, rgb: PALETTE.pos },
+];
 
 export interface ColorScale {
   limit: number;
@@ -28,16 +43,30 @@ export interface FillColorsStats {
   clampedHigh: number;
 }
 
-function lerpStop(
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-  t: number
-): [number, number, number] {
+function lerpStop(a: RgbStop, b: RgbStop, t: number): [number, number, number] {
   return [
     Math.round(a[0] + (b[0] - a[0]) * t),
     Math.round(a[1] + (b[1] - a[1]) * t),
     Math.round(a[2] + (b[2] - a[2]) * t),
   ];
+}
+
+function sampleStops(
+  stops: readonly { t: number; rgb: RgbStop }[],
+  t: number
+): [number, number, number] {
+  const clamped = Math.max(0, Math.min(1, t));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const cur = stops[i];
+    const next = stops[i + 1];
+    if (clamped <= next.t) {
+      const span = next.t - cur.t;
+      const localT = span > 0 ? (clamped - cur.t) / span : 0;
+      return lerpStop(cur.rgb, next.rgb, localT);
+    }
+  }
+  const last = stops[stops.length - 1].rgb;
+  return [last[0], last[1], last[2]];
 }
 
 function buildColorLut(): { rgb: Uint8Array; float: Float32Array } {
@@ -51,18 +80,12 @@ function buildColorLut(): { rgb: Uint8Array; float: Float32Array } {
 
     if (i <= NEUTRAL_LUT_INDEX) {
       const t = i / NEUTRAL_LUT_INDEX;
-      [r, g, b] =
-        t < 0.5
-          ? lerpStop(PALETTE.neg, MID_STOPS.negMid, t * 2)
-          : lerpStop(MID_STOPS.negMid, PALETTE.neutral, (t - 0.5) * 2);
+      [r, g, b] = sampleStops(NEG_STOPS, t);
     } else {
       const t =
         (i - (NEUTRAL_LUT_INDEX + 1)) /
         (LUT_SIZE - 1 - (NEUTRAL_LUT_INDEX + 1));
-      [r, g, b] =
-        t < 0.5
-          ? lerpStop(PALETTE.neutral, MID_STOPS.posMid, t * 2)
-          : lerpStop(MID_STOPS.posMid, PALETTE.pos, (t - 0.5) * 2);
+      [r, g, b] = sampleStops(POS_STOPS, t);
     }
 
     const offset = i * 3;

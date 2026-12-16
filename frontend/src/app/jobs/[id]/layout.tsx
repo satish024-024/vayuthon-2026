@@ -58,25 +58,25 @@ function JobShell({ children }: { children: ReactNode }) {
   const neuralStatus = analysis?.neural.status ?? "unavailable";
   const neuralDotClass =
     neuralStatus === "completed"
-      ? "bg-ok"
+      ? "bg-text/80"
       : neuralStatus === "failed"
         ? "bg-danger"
-        : "bg-text-muted";
+        : "bg-text-muted/60";
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-bg/90 backdrop-blur-md print:hidden">
-        <div className="mx-auto flex h-11 max-w-[1680px] items-center justify-between gap-4 px-3 lg:px-5">
-          <div className="flex items-center gap-5">
+        <div className="mx-auto flex h-11 max-w-[1680px] items-center justify-between gap-2 px-2.5 sm:gap-4 sm:px-3 lg:px-5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <Link
               href="/"
-              className="ui-press font-mono text-[12px] font-semibold tracking-[0.12em] text-text hover:text-accent"
+              className="ui-press shrink-0 font-mono text-[11px] font-semibold tracking-[0.12em] text-text hover:text-text/80 sm:text-[12px] sm:tracking-[0.14em]"
             >
               CUTWISE
             </Link>
             <nav
               aria-label="Job navigation"
-              className="flex items-center gap-1"
+              className="inline-flex items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-1 p-0.5"
             >
               {navItems.map((item) => {
                 const active = pathname === item.href;
@@ -85,19 +85,13 @@ function JobShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`ui-press relative rounded-[var(--radius)] px-2.5 py-1 text-[12px] font-medium ${
+                    className={`ui-press rounded-full px-2 py-1 text-[11px] font-medium sm:px-3 sm:text-[12px] ${
                       active
-                        ? "bg-surface-2 text-text"
-                        : "text-text-muted hover:bg-surface-1 hover:text-text"
+                        ? "bg-text text-bg"
+                        : "text-text-muted hover:text-text"
                     }`}
                   >
                     {item.label}
-                    {active ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-2.5 -bottom-[9px] h-[2px] rounded-full bg-accent"
-                      />
-                    ) : null}
                   </Link>
                 );
               })}
@@ -106,7 +100,7 @@ function JobShell({ children }: { children: ReactNode }) {
 
           <div className="hidden items-center gap-3 sm:flex">
             {analysis?.video.is_demo_precomputed && (
-              <span className="rounded-[var(--radius)] bg-surface-1 px-2 py-0.5 text-[11px] text-text-muted">
+              <span className="rounded-full border border-[var(--hairline)] bg-surface-1 px-2.5 py-0.5 text-[11px] text-text-muted">
                 {COPY.demoBadge}
               </span>
             )}

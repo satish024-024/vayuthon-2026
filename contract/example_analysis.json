@@ -1,0 +1,138 @@
+{
+ "contract_version": 1,
+ "job_id": "example-dual-role",
+ "status": "completed",
+ "stage_errors": [],
+ "video": {
+  "file": "samples/dual_role.mp4",
+  "duration_s": 19.04,
+  "fps": 24.0,
+  "width": 480,
+  "height": 854,
+  "has_audio": true,
+  "is_demo_precomputed": false
+ },
+ "shots": [
+  {
+   "id": "shot_001",
+   "index": 1,
+   "start_s": 0.0,
+   "end_s": 1.375,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_002",
+   "index": 2,
+   "start_s": 1.375,
+   "end_s": 2.833,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_003",
+   "index": 3,
+   "start_s": 2.833,
+   "end_s": 3.875,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_004",
+   "index": 4,
+   "start_s": 3.875,
+   "end_s": 5.833,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_005",
+   "index": 5,
+   "start_s": 5.833,
+   "end_s": 7.542,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_006",
+   "index": 6,
+   "start_s": 7.542,
+   "end_s": 10.542,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_007",
+   "index": 7,
+   "start_s": 10.542,
+   "end_s": 11.542,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_008",
+   "index": 8,
+   "start_s": 11.542,
+   "end_s": 13.458,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_009",
+   "index": 9,
+   "start_s": 13.458,
+   "end_s": 16.125,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  },
+  {
+   "id": "shot_010",
+   "index": 10,
+   "start_s": 16.125,
+   "end_s": 19.042,
+   "keyframe": null,
+   "production_label": null,
+   "label_confidence": null,
+   "source": "rea-video"
+  }
+ ],
+ "neural": {
+  "status": "unavailable",
+  "model": "facebook/tribev2",
+  "licence": "CC BY-NC 4.0",
+  "modalities": [
+   "text",
+   "audio",
+   "video"
+  ],
+  "mesh": "fsaverage5",
+  "vertices": 20484,
+  "predictions_file": null,
+  "timesteps": [],
+  "hemodynamic_offset_s": 5.0,
+  "offset_applied_by": "none-verified",
+  "signal_summary_file": null
+ },
+ "recommendations_file": null,
+ "limitations": [
+  "Example built from rea-video proof run only; TRIBE proof was on Sintel sample, not merged here."
+ ]
+}

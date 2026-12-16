@@ -21,11 +21,6 @@ import {
   validateStimulusFile,
 } from "@/lib/stimulus";
 import type { JobStatus, StimulusKind } from "@/lib/types";
-import {
-  UploadIllustration,
-  UploadProcessingRail,
-  type RailStageInfo,
-} from "./UploadHero";
 
 type QueueState =
   | "queued"
@@ -193,9 +188,7 @@ function AudioWaveformPreview({
               animationDelay: `${(i % 6) * 90}ms`,
             }}
             className={`w-[2px] rounded-full transition-colors ${
-              playing
-                ? "cutwise-wave-bar bg-coral"
-                : "bg-text-secondary/55"
+              playing ? "cutwise-wave-bar bg-coral" : "bg-text-secondary/55"
             }`}
           />
         ))}
@@ -256,94 +249,46 @@ function laneSummary(row: QueueRow): string {
   return "unsupported stimulus";
 }
 
-function deriveRailStages(activeRow: QueueRow | null): {
-  stages: RailStageInfo[];
-  note?: string;
-} {
-  if (!activeRow) {
-    return {
-      stages: [
-        { label: "Upload", status: "active" },
-        { label: "Shots", status: "pending" },
-        { label: "Neural", status: "pending" },
-        { label: "Experiments", status: "pending" },
-      ],
-    };
+function formatProcessingStatusText(row: QueueRow): string {
+  if (row.state === "uploading") {
+    const pct = row.total > 0 ? Math.round((row.loaded / row.total) * 100) : 0;
+    return `Stage: Upload (${pct}%) -> Shots -> Neural -> Experiments`;
   }
-
-  const { kind, state, backendStatus, neuralStatus } = activeRow;
-
-  const uploadStage: RailStageInfo =
-    state === "uploading"
-      ? {
-          label: "Upload",
-          status: "active",
-          note:
-            activeRow.total > 0
-              ? `${Math.round((activeRow.loaded / activeRow.total) * 100)}%`
-              : undefined,
-        }
-      : state === "failed" && !activeRow.jobId
-        ? { label: "Upload", status: "unavailable", note: "Failed" }
-        : { label: "Upload", status: "done" };
-
-  let shotsStage: RailStageInfo;
-  if (kind === "audio") {
-    shotsStage = { label: "Shots", status: "unavailable", note: "No cuts" };
-  } else if (state === "uploading" || state === "queued") {
-    shotsStage = { label: "Shots", status: "pending" };
-  } else if (state === "completed") {
-    shotsStage = { label: "Shots", status: "done" };
-  } else if (state === "failed") {
-    shotsStage = { label: "Shots", status: "unavailable", note: "Stopped" };
-  } else {
-    shotsStage = {
-      label: "Shots",
-      status: "active",
-      note:
-        backendStatus === "validating"
-          ? kind === "image"
-            ? "ffmpeg still"
-            : "Validating"
-          : backendStatus === "analysing_shots"
-            ? "Detecting"
-            : "Preparing",
-    };
+  if (row.state === "processing") {
+    const step =
+      row.backendStatus === "validating"
+        ? row.kind === "image"
+          ? "converting still via ffmpeg"
+          : "validating container"
+        : row.backendStatus === "analysing_shots"
+          ? "detecting shot boundaries"
+          : row.backendStatus ?? "preparing media";
+    return `Stage: Upload done -> Shots (${step}) -> Neural -> Experiments`;
   }
-
-  const neuralStage: RailStageInfo =
-    kind === "audio"
-      ? { label: "Neural", status: "unavailable", note: "Audio-only" }
-      : neuralStatus === "completed"
-        ? { label: "Neural", status: "done" }
-        : { label: "Neural", status: "pending" };
-
-  const expStage: RailStageInfo =
-    kind === "audio" && state === "completed"
-      ? { label: "Experiments", status: "unavailable", note: "Needs video" }
-      : state === "completed" && activeRow.jobId
-        ? { label: "Experiments", status: "done" }
-        : { label: "Experiments", status: "pending" };
-
-  const note =
-    kind === "audio"
-      ? "Audio accepted with waveform preview; neural predictions unavailable until paired with video."
-      : kind === "image"
-        ? "Still image converted server-side via ffmpeg to a 2s silent video stimulus."
-        : undefined;
-
-  return {
-    stages: [uploadStage, shotsStage, neuralStage, expStage],
-    note,
-  };
+  if (row.state === "completed") {
+    if (row.kind === "audio") {
+      return "Stage: Upload done · Shots unavailable (audio-only) · Neural unavailable for audio-only";
+    }
+    if (row.kind === "image") {
+      return "Stage: Upload done -> Converted still processed -> Opening workspace";
+    }
+    return "Stage: Upload done -> Shots ready -> Opening workspace";
+  }
+  if (row.state === "failed") {
+    return `Stage: Stopped (${row.error ?? "upload failed"})`;
+  }
+  return "Stage: Queued for upload";
 }
 
 export function UploadPanel({
+  sampleJobId,
   onJobCompleted,
 }: {
+  sampleJobId: string | null;
   onJobCompleted?: () => void;
 }) {
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
   const previewUrlsRef = useRef<string[]>([]);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
@@ -641,13 +586,13 @@ export function UploadPanel({
   }
 
   const activeRow = queue.find((r) => r.id === activeId) ?? queue[0] ?? null;
-  const isRunning =
-    activeRow !== null &&
-    (activeRow.state === "uploading" || activeRow.state === "processing");
-  const rail = useMemo(() => deriveRailStages(activeRow), [activeRow]);
+  const statusLine = useMemo(
+    () => (activeRow ? formatProcessingStatusText(activeRow) : null),
+    [activeRow]
+  );
 
   return (
-    <section aria-labelledby="upload-heading" className="flex flex-col gap-7">
+    <section aria-labelledby="upload-heading" className="w-full">
       <style>{`
         @keyframes cutwiseRowEnter {
           from {
@@ -692,269 +637,232 @@ export function UploadPanel({
         Upload stimulus
       </h2>
 
-      {/* Mockup 2-column stage: Left floating media illustration, Right dashed dropzone */}
-      <div className="mx-auto grid w-full max-w-[1060px] grid-cols-1 items-center gap-7 lg:grid-cols-[0.94fr_1.06fr] lg:gap-10">
-        <div className="w-full">
-          <UploadIllustration active={dragging || isRunning} />
-        </div>
-
-        <label
-          htmlFor="stimulus-file-input"
-          data-dragging={dragging ? "true" : "false"}
-          onDragEnter={onDragEnter}
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
-          className={`group relative flex min-h-[296px] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] border-[1.5px] px-5 py-8 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neg motion-reduce:transform-none sm:px-8 ${
-            dragging
-              ? "-translate-y-0.5 border-solid border-coral bg-surface-2 shadow-[0_0_0_4px_var(--accent-ring)]"
-              : "border-dashed border-[var(--border)] bg-surface-1/75 hover:border-text/45 hover:bg-surface-1"
-          }`}
+      {/* Full-width 16:9 stage over exact mockup artwork background */}
+      <div className="w-full bg-[#FBF5EC]">
+        <div
+          role="region"
+          aria-label="CUTWISE upload stage: drag and drop video, audio, or still image stimuli for shot analysis and predicted fMRI responses"
+          className="relative mx-auto aspect-[1672/941] w-full max-w-[1440px] bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: "url('/upload-bg.png')" }}
         >
-          <input
-            id="stimulus-file-input"
-            type="file"
-            multiple
-            accept={ALL_STIMULUS_EXTENSIONS.join(",")}
-            onChange={onInputChange}
-            className="sr-only"
-          />
-
-          <span
-            aria-hidden="true"
-            className={`mb-4 flex h-14 w-14 items-center justify-center rounded-full transition-transform duration-200 ease-[var(--ease-spring)] motion-reduce:transform-none ${
-              dragging
-                ? "-translate-y-1.5 scale-105 bg-coral text-surface-1"
-                : "bg-surface-2 text-text group-hover:-translate-y-0.5"
-            }`}
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 22 22"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Open sample workspace transparent overlay pill */}
+          {sampleJobId ? (
+            <Link
+              href={`/jobs/${encodeURIComponent(sampleJobId)}`}
+              aria-label="Open sample workspace"
+              style={{
+                left: "76.97%",
+                top: "1.59%",
+                width: "20.16%",
+                height: "5.53%",
+              }}
+              className="absolute z-20 rounded-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neg"
             >
-              <path d="M11 14V4.5" />
-              <path d="M7 8.5 11 4.5l4 4" />
-              <path d="M4 15v1.5a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 18 16.5V15" />
-            </svg>
-          </span>
+              <span className="sr-only">Open sample workspace</span>
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              aria-label="Open sample workspace unavailable"
+              style={{
+                left: "76.97%",
+                top: "1.59%",
+                width: "20.16%",
+                height: "5.53%",
+              }}
+              className="absolute z-20 cursor-not-allowed rounded-full bg-transparent"
+            />
+          )}
 
-          <span className="text-[22px] font-semibold tracking-[-0.02em] text-text sm:text-[25px]">
-            {dragging
-              ? `Release to add ${dragCount} ${dragCount === 1 ? "file" : "files"}`
-              : "Drag & drop your media"}
-          </span>
-
-          <span
-            className={`mt-4 inline-flex items-center justify-center rounded-full px-8 py-2.5 text-[14.5px] font-semibold transition-colors duration-150 ${
+          {/* Dropzone transparent overlay matching dashed border */}
+          <label
+            htmlFor="stimulus-file-input"
+            data-dragging={dragging ? "true" : "false"}
+            aria-label="Drop a video, audio clip, or still image here, or browse files. Limits: 200 MB, up to 300 s."
+            onDragEnter={onDragEnter}
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+            style={{
+              left: "40.55%",
+              top: "31.77%",
+              width: "56.04%",
+              height: "42.40%",
+            }}
+            className={`absolute z-10 flex cursor-pointer items-center justify-center rounded-[20px] transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neg motion-reduce:transition-none ${
               dragging
-                ? "bg-text text-surface-1"
-                : "bg-coral text-surface-1 shadow-xs group-hover:bg-coral-hover"
+                ? "border-2 border-dashed border-coral bg-[#E0483E]/12"
+                : "border-0 bg-transparent"
             }`}
           >
-            Browse files
-          </span>
+            <input
+              ref={inputRef}
+              id="stimulus-file-input"
+              type="file"
+              multiple
+              accept={ALL_STIMULUS_EXTENSIONS.join(",")}
+              onChange={onInputChange}
+              className="sr-only"
+            />
 
-          {/* Icon lane row */}
-          <div className="mt-6 flex w-full flex-col items-center justify-center divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] pt-4 text-[12.5px] sm:flex-row sm:divide-x sm:divide-y-0 sm:border-t-0 sm:pt-2">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap sm:py-0.5">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="#E0483E"
-                strokeWidth="1.35"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="1.5" y="3.5" width="9.5" height="9" rx="1.8" />
-                <path d="m11 6.7 3.5-2v6.6l-3.5-2V6.7Z" />
-              </svg>
-              <span className="font-semibold text-text">Video</span>
-              <span className="text-text-secondary">— Full analysis</span>
-            </div>
+            {dragging ? (
+              <span className="pointer-events-none mt-[2.5%] rounded-full border border-coral bg-surface-1 px-7 py-2.5 text-[13px] font-semibold text-text shadow-sm sm:text-[15px]">
+                Release to add {dragCount} {dragCount === 1 ? "file" : "files"}
+              </span>
+            ) : null}
+          </label>
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap sm:py-0.5">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="#E0483E"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <line x1="2" y1="7" x2="2" y2="9" />
-                <line x1="5" y1="4.5" x2="5" y2="11.5" />
-                <line x1="8" y1="2.5" x2="8" y2="13.5" />
-                <line x1="11" y1="5" x2="11" y2="11" />
-                <line x1="14" y1="6.8" x2="14" y2="9.2" />
-              </svg>
-              <span className="font-semibold text-text">Audio</span>
-              <span className="text-text-secondary">— Preview only</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap sm:py-0.5">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="#E0483E"
-                strokeWidth="1.35"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="2" y="2.8" width="12" height="10.4" rx="1.6" />
-                <circle cx="5.6" cy="6.2" r="1" />
-                <path d="m3 11.4 3.4-3.1 2.5 2.1 2.2-1.9L13 11.4" />
-              </svg>
-              <span className="font-semibold text-text">Image</span>
-              <span className="text-text-secondary">— Still stimulus</span>
-            </div>
-          </div>
-
-          <span className="mt-3 text-[12.5px] text-text-secondary">
-            Limits: 200 MB, up to 300 s.
-          </span>
-        </label>
+          {/* Browse files transparent overlay button */}
+          <button
+            type="button"
+            aria-label="Browse files"
+            onClick={() => inputRef.current?.click()}
+            style={{
+              left: "60.89%",
+              top: "51.86%",
+              width: "15.07%",
+              height: "5.31%",
+            }}
+            className={`absolute z-20 rounded-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neg ${
+              dragging ? "pointer-events-none" : "cursor-pointer"
+            }`}
+          >
+            <span className="sr-only">Browse files</span>
+          </button>
+        </div>
       </div>
 
-      {/* Staggered uploaded stimulus queue rows */}
+      {/* Processing status + staggered queue rows below stage */}
       {queue.length > 0 ? (
-        <ul
-          aria-label="Uploaded stimulus queue"
-          className="mx-auto flex w-full max-w-[1060px] flex-col divide-y divide-[var(--hairline)] border-t border-b border-[var(--hairline)]"
-        >
-          {queue.map((row, idx) => {
-            const pct =
-              row.state === "completed" || row.state === "processing"
-                ? 100
-                : row.total > 0
-                  ? Math.round((row.loaded / row.total) * 100)
-                  : 0;
-            const barColor =
-              row.state === "failed"
-                ? "bg-danger"
-                : row.state === "completed"
-                  ? "bg-ok"
-                  : "bg-coral";
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 pt-6 sm:px-8">
+          {statusLine ? (
+            <p
+              role="status"
+              className="font-mono text-[12px] text-text-secondary"
+            >
+              {statusLine}
+            </p>
+          ) : null}
 
-            return (
-              <li
-                key={row.id}
-                style={{ animationDelay: `${idx * 55}ms` }}
-                className="cutwise-row-enter relative flex flex-col gap-2 py-3.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <RowThumbnail
-                      row={row}
-                      playingAudioId={playingAudioId}
-                      onToggleAudio={toggleAudioPreview}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.5px] font-medium text-text">
-                        {row.file.name}
-                      </p>
-                      <p className="font-mono text-[11px] tabular-nums text-text-secondary">
-                        {row.state === "uploading"
-                          ? `${formatBytes(row.loaded)} / ${formatBytes(row.total)}${
-                              row.bytesPerSec
-                                ? ` · ${formatBytes(row.bytesPerSec)}/s`
-                                : ""
-                            } · ${formatEtaSeconds(row.etaSeconds)}`
-                          : `${formatBytes(row.file.size)} · ${laneSummary(row)}`}
-                      </p>
+          <ul
+            aria-label="Uploaded stimulus queue"
+            className="flex flex-col divide-y divide-[var(--hairline)] border-t border-b border-[var(--hairline)]"
+          >
+            {queue.map((row, idx) => {
+              const pct =
+                row.state === "completed" || row.state === "processing"
+                  ? 100
+                  : row.total > 0
+                    ? Math.round((row.loaded / row.total) * 100)
+                    : 0;
+              const barColor =
+                row.state === "failed"
+                  ? "bg-danger"
+                  : row.state === "completed"
+                    ? "bg-ok"
+                    : "bg-coral";
+
+              return (
+                <li
+                  key={row.id}
+                  style={{ animationDelay: `${idx * 55}ms` }}
+                  className="cutwise-row-enter relative flex flex-col gap-2 py-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <RowThumbnail
+                        row={row}
+                        playingAudioId={playingAudioId}
+                        onToggleAudio={toggleAudioPreview}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13.5px] font-medium text-text">
+                          {row.file.name}
+                        </p>
+                        <p className="font-mono text-[11px] tabular-nums text-text-secondary">
+                          {row.state === "uploading"
+                            ? `${formatBytes(row.loaded)} / ${formatBytes(row.total)}${
+                                row.bytesPerSec
+                                  ? ` · ${formatBytes(row.bytesPerSec)}/s`
+                                  : ""
+                              } · ${formatEtaSeconds(row.etaSeconds)}`
+                            : `${formatBytes(row.file.size)} · ${laneSummary(row)}`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3">
+                      {row.state === "completed" ? (
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-ok">
+                          <DoneCheckSvg />
+                          {row.kind === "audio" ? "audio-only ready" : "100%"}
+                        </span>
+                      ) : row.state === "failed" ? (
+                        <span className="font-mono text-[11.5px] text-danger">
+                          failed
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[11.5px] tabular-nums text-text-secondary">
+                          {row.state === "processing"
+                            ? row.backendStatus || "processing"
+                            : `${pct}%`}
+                        </span>
+                      )}
+
+                      {row.jobId && row.state === "completed" ? (
+                        <Link
+                          href={`/jobs/${encodeURIComponent(row.jobId)}`}
+                          className="font-mono text-[11.5px] font-semibold text-coral hover:text-coral-hover"
+                        >
+                          Open workspace →
+                        </Link>
+                      ) : null}
+
+                      {row.state === "failed" && row.kind !== null && row.file.size > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => void startUploadRow(row)}
+                          className="text-[12px] font-medium text-coral hover:text-coral-hover"
+                        >
+                          Retry
+                        </button>
+                      ) : null}
+
+                      <button
+                        type="button"
+                        onClick={() => removeRow(row.id)}
+                        className="text-[12px] text-text-muted hover:text-text"
+                      >
+                        Remove
+                      </button>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-3">
-                    {row.state === "completed" ? (
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-ok">
-                        <DoneCheckSvg />
-                        {row.kind === "audio" ? "audio-only ready" : "100%"}
-                      </span>
-                    ) : row.state === "failed" ? (
-                      <span className="font-mono text-[11.5px] text-danger">
-                        failed
-                      </span>
-                    ) : (
-                      <span className="font-mono text-[11.5px] tabular-nums text-text-secondary">
-                        {row.state === "processing"
-                          ? row.backendStatus || "processing"
-                          : `${pct}%`}
-                      </span>
-                    )}
+                  {row.error ? (
+                    <p role="alert" className="text-[12px] text-danger">
+                      {row.error}
+                    </p>
+                  ) : null}
 
-                    {row.jobId && row.state === "completed" ? (
-                      <Link
-                        href={`/jobs/${encodeURIComponent(row.jobId)}`}
-                        className="font-mono text-[11.5px] font-semibold text-coral hover:text-coral-hover"
-                      >
-                        Open workspace →
-                      </Link>
-                    ) : null}
-
-                    {row.state === "failed" && row.kind !== null && row.file.size > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => void startUploadRow(row)}
-                        className="text-[12px] font-medium text-coral hover:text-coral-hover"
-                      >
-                        Retry
-                      </button>
-                    ) : null}
-
-                    <button
-                      type="button"
-                      onClick={() => removeRow(row.id)}
-                      className="text-[12px] text-text-muted hover:text-text"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-
-                {row.error ? (
-                  <p role="alert" className="text-[12px] text-danger">
-                    {row.error}
-                  </p>
-                ) : null}
-
-                <div
-                  role="progressbar"
-                  aria-label={`Upload progress for ${row.file.name}`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={pct}
-                  className="h-[2px] w-full overflow-hidden bg-[var(--hairline)]"
-                >
                   <div
-                    className={`h-full transition-[width] duration-150 ease-out motion-reduce:transition-none ${barColor}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    role="progressbar"
+                    aria-label={`Upload progress for ${row.file.name}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    className="h-[2px] w-full overflow-hidden bg-[var(--hairline)]"
+                  >
+                    <div
+                      className={`h-full transition-[width] duration-150 ease-out motion-reduce:transition-none ${barColor}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : null}
-
-      <UploadProcessingRail
-        stages={rail.stages}
-        isRunning={isRunning}
-        note={rail.note}
-      />
     </section>
   );
 }

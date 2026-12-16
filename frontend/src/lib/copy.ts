@@ -3,8 +3,6 @@ import type { OffsetAppliedBy } from "./types";
 export const COPY = {
   brainAlwaysOnLabel:
     "Predicted fMRI response (TRIBE v2, average-subject fsaverage5 surface). Not a live scan of any person.",
-  uploadHonestyLine:
-    "Predicted fMRI response, not live brain activity or a measure of attention.",
   notLiveScan:
     "TRIBE v2 predicts fMRI response patterns for an average subject on the fsaverage5 mesh. It is not live brain activity, not a scan of any person, and not a measure of viewer attention, emotion, boredom, or retention.",
   experimentLine:

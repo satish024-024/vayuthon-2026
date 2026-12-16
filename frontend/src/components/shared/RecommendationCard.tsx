@@ -1,6 +1,10 @@
 "use client";
 
+import { COPY } from "@/lib/copy";
+import { fmtTime } from "@/lib/timeline";
+import { seekTo } from "@/lib/playback";
 import type { Recommendation } from "@/lib/types";
+import { EvidenceList } from "./EvidenceList";
 
 export function RecommendationCard({
   rec,
@@ -11,12 +15,57 @@ export function RecommendationCard({
   index: number;
   onOpen?: (t: number) => void;
 }) {
+  const open = () => {
+    seekTo(rec.start_time);
+    onOpen?.(rec.start_time);
+  };
+
   return (
-    <div
-      className="rounded-[var(--radius)] border border-border bg-surface-1 p-3 text-text-muted"
-      onClick={() => onOpen?.(rec.start_time)}
-    >
-      stub: RecommendationCard #{index + 1}
-    </div>
+    <article className="flex flex-col gap-2 border-t border-border pt-2 text-[12px] first:border-t-0 first:pt-0">
+      <header className="flex items-baseline justify-between gap-2">
+        <button
+          type="button"
+          onClick={open}
+          className="font-mono tabular-nums text-text underline decoration-border underline-offset-2 hover:decoration-text-muted"
+        >
+          {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}
+        </button>
+        <span className="text-[11px] text-text-muted">
+          #{index + 1} · confidence{" "}
+          <span className="font-mono tabular-nums text-text">
+            {String(rec.confidence)}
+          </span>
+        </span>
+      </header>
+
+      <p className="text-text">{rec.observation}</p>
+
+      <EvidenceList
+        kind="observed"
+        items={[...rec.visual_evidence, ...rec.shot_evidence]}
+      />
+      <EvidenceList kind="model" items={rec.neural_signal_evidence} />
+      <EvidenceList kind="hypothesis" items={[rec.possible_interpretation]} />
+
+      <div className="flex flex-col gap-1">
+        <span className="text-[11px] text-text-muted">Experiment</span>
+        <p className="text-text">{rec.suggested_edit}</p>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className="text-[11px] text-text-muted">Limitations</span>
+        {rec.limitations.length === 0 ? (
+          <p className="text-text-muted">None listed.</p>
+        ) : (
+          <ul className="flex list-disc flex-col gap-0.5 pl-4 text-[11px] text-text-muted">
+            {rec.limitations.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <p className="text-[11px] text-text-muted">{COPY.experimentLine}</p>
+    </article>
   );
 }

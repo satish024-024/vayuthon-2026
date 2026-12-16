@@ -8,9 +8,10 @@ Practical stage guide for running CUTWISE locally on the demo laptop, seeding th
 
 - **OS / Tools**: Linux/macOS, `ffmpeg` + `ffprobe` on `PATH`, Python 3.12 (`backend/.venv`), Node 20+ (`frontend/node_modules`).
 - **`rea-video` binary**: Expected at `~/workspace/rea-venv/bin/rea-video` (override via `REA_VIDEO_BIN`). If missing on the demo laptop, the backend automatically falls back to `ffmpeg-fallback` scene detection and labels `shots[].source` accordingly.
-- **Optional live TRIBE v2 endpoint (`TRIBE_API_URL`)**:
-  - Run `colab/tribe_server.ipynb` on a Colab GPU runtime (HF_TOKEN Colab secret required); its last cell prints the env lines. Export `TRIBE_API_URL`, `TRIBE_API_TOKEN` (sent as `X-Tribe-Token`), and `TRIBE_API_TIMEOUT_S=900` (default `120` is short for long videos) in the backend shell to automatically run TRIBE v2 inference after shot segmentation on uploaded videos/stills (`POST` multipart `job_id` + `video`, expecting HTTP `200` JSON `{"predictions_npz_b64", "segments", "inference_metadata"}`; see `docs/TRIBE_PROOF.md`).
-  - If unset or unreachable, the analyzing screen marks **Predicting fMRI response (unavailable)** honestly and opens the workspace with shots/video intact.
+- **Optional live TRIBE v2 failover chain (`TRIBE_API_URL` + `TRIBE_API_URL_2`)**:
+  - Primary (`TRIBE_API_URL`, `TRIBE_API_TOKEN`, `TRIBE_API_TIMEOUT_S=900`): e.g. Colab GPU endpoint (`colab/tribe_server.ipynb`).
+  - Secondary (`TRIBE_API_URL_2`, `TRIBE_API_TOKEN_2`, `TRIBE_API_TIMEOUT_S_2=900`): e.g. Kaggle GPU fallback endpoint. Backend tries primary once and fails over to secondary on HTTP error, timeout, or invalid `(T, 20484)`/non-finite artifact, recording `neural.provider` (`"primary"` / `"secondary"` / `"unavailable"`).
+  - If both are unset or fail, the analyzing screen marks **Predicting fMRI response (unavailable)** honestly (never substitutes sample data) and opens the workspace with shots/video intact.
 - **Secrets (`GEMINI_API_KEY` env only)**:
   - Export `GEMINI_API_KEY` **only in the backend shell environment**.
   - **Never** commit `.env` files, API keys, or `HF_TOKEN` to git.
@@ -218,3 +219,12 @@ Keep every claim strictly inside the scientific boundary: **predicted fMRI respo
 ### 2:30 – 3:00 | Report Export & Scientific Limitations *(Steps 12–13 of Spec §10)*
 - *(Open the **Report** tab, scroll briefly to show Shot Table, Static Graph, Cortical Snapshots, Methodology, and Limitations, and point to **Print / Save as PDF**.)*
 > "Finally, **Report** packages metadata, shot breakdown, signal summary, cortical snapshots, timestamped experiments, hemodynamic-offset notes, and TRIBE v2's `CC BY-NC 4.0` non-commercial licence into an exportable PDF. CUTWISE does not claim to know what a viewer feels — it gives editors a disciplined, neuroscience-informed way to investigate moments and design A/B edit tests."
+
+---
+
+## 8. Pre-Judging Checklist
+
+1. Confirm `GET /health` -> `200 {"status": "ok"}` and `scripts/e2e_check.py --job-id 2460868dbe21` -> `7/7 checks passed` (`demo=3`).
+2. Confirm `2460868dbe21` renders 3D pial cortex (`Left`/`Right`/`Top`/`Front`/`Open`, `Pial`/`Inflated`), `Space`/arrows/`J`/`L`/`K`/`M`/`F` shortcuts, and `"Inspect ..."` -> timeline interval highlight.
+3. Verify `GEMINI_API_KEY` and optional `TRIBE_API_URL` / `TRIBE_API_URL_2` tokens are exported only in the backend shell (never in frontend `.env*` or git).
+4. Verify zero console errors and zero horizontal overflow on desktop (`1280`) and mobile (`390`).

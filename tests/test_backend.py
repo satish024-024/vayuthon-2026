@@ -368,4 +368,107 @@ def test_import_tribe_rejects_nonfinite_and_tribe_api_url_hook(tmp_path, monkeyp
     core.run_tribe_inference("trifail", core.job_dir("trifail") / "source_video.mp4")
     a_fail = core.load_analysis("trifail")
     assert a_fail["neural"]["status"] == "unavailable"
+    assert a_fail["neural"]["provider"] == "unavailable"
     assert any(e["stage"] == "running_tribe" for e in a_fail["stage_errors"])
+
+
+def test_tribe_failover_chain(tmp_path, monkeypatch):
+    """Primary fail / invalid artifact falls back to secondary; both fail stays unavailable."""
+    import base64
+    import json
+    from fastapi.testclient import TestClient
+    from backend.app import app
+
+    monkeypatch.setattr(core, "DATA_DIR", tmp_path)
+    monkeypatch.setenv("TRIBE_API_URL", "http://primary.local/infer")
+    monkeypatch.setenv("TRIBE_API_TOKEN", "tok-1")
+    monkeypatch.setenv("TRIBE_API_URL_2", "http://secondary.local/infer")
+    monkeypatch.setenv("TRIBE_API_TOKEN_2", "tok-2")
+    monkeypatch.setenv("TRIBE_API_TIMEOUT_S_2", "45")
+
+    mp4_path = tmp_path / "src.mp4"
+    mp4_path.write_bytes(b"ftypmp42")
+
+    valid_buf = io.BytesIO()
+    np.savez_compressed(valid_buf, preds=np.zeros((2, core.VERTICES), dtype=np.float32))
+    valid_b64 = base64.b64encode(valid_buf.getvalue()).decode("ascii")
+
+    bad_buf = io.BytesIO()
+    bad_arr = np.full((2, core.VERTICES), np.nan, dtype=np.float32)
+    np.savez_compressed(bad_buf, preds=bad_arr)
+    bad_b64 = base64.b64encode(bad_buf.getvalue()).decode("ascii")
+
+    class Resp:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+        def json(self):
+            return self._payload
+
+    # Case 1: primary fails (ConnectError) -> secondary succeeds
+    calls_1 = []
+    def post_primary_boom(url, **kwargs):
+        calls_1.append((url, kwargs.get("headers"), kwargs.get("timeout")))
+        if "primary.local" in url:
+            raise core.httpx.ConnectError("primary down")
+        return Resp(200, {
+            "predictions_npz_b64": valid_b64,
+            "segments": [{"index": 0, "start": 0.0, "end": 1.0}, {"index": 1, "start": 1.0, "end": 2.0}],
+            "inference_metadata": {"model": "facebook/tribev2"},
+        })
+
+    monkeypatch.setattr(core.httpx, "post", post_primary_boom)
+    core.job_dir("fo1").mkdir(parents=True)
+    (core.job_dir("fo1") / "source_video.mp4").write_bytes(mp4_path.read_bytes())
+    core.save_analysis("fo1", core.new_analysis("fo1"))
+    core.run_tribe_inference("fo1", core.job_dir("fo1") / "source_video.mp4")
+
+    assert len(calls_1) == 2
+    assert calls_1[1][1].get("X-Tribe-Token") == "tok-2"
+    assert calls_1[1][2] == 45.0
+    st1 = TestClient(app).get("/jobs/fo1").json()
+    assert st1["neural_status"] == "completed"
+    assert st1["neural_provider"] == "secondary"
+    meta1 = json.loads((core.job_dir("fo1") / "tribe" / "inference_metadata.json").read_text())
+    assert meta1["provider"] == "secondary"
+
+    # Case 2: primary returns invalid NaN artifact -> secondary succeeds
+    calls_2 = []
+    def post_invalid_primary(url, **kwargs):
+        calls_2.append(url)
+        if "primary.local" in url:
+            return Resp(200, {
+                "predictions_npz_b64": bad_b64,
+                "segments": [{"index": 0, "start": 0.0, "end": 1.0}, {"index": 1, "start": 1.0, "end": 2.0}],
+            })
+        return Resp(200, {
+            "predictions_npz_b64": valid_b64,
+            "segments": [{"index": 0, "start": 0.0, "end": 1.0}, {"index": 1, "start": 1.0, "end": 2.0}],
+        })
+
+    monkeypatch.setattr(core.httpx, "post", post_invalid_primary)
+    core.job_dir("fo2").mkdir(parents=True)
+    (core.job_dir("fo2") / "source_video.mp4").write_bytes(mp4_path.read_bytes())
+    core.save_analysis("fo2", core.new_analysis("fo2"))
+    core.run_tribe_inference("fo2", core.job_dir("fo2") / "source_video.mp4")
+
+    assert len(calls_2) == 2
+    st2 = TestClient(app).get("/jobs/fo2").json()
+    assert st2["neural_status"] == "completed"
+    assert st2["neural_provider"] == "secondary"
+
+    # Case 3: both primary & secondary fail -> neural stays unavailable honestly
+    def post_both_fail(url, **kwargs):
+        return Resp(503, {})
+
+    monkeypatch.setattr(core.httpx, "post", post_both_fail)
+    core.job_dir("fo3").mkdir(parents=True)
+    (core.job_dir("fo3") / "source_video.mp4").write_bytes(mp4_path.read_bytes())
+    core.save_analysis("fo3", core.new_analysis("fo3"))
+    core.run_tribe_inference("fo3", core.job_dir("fo3") / "source_video.mp4")
+
+    a3 = core.load_analysis("fo3")
+    assert a3["neural"]["status"] == "unavailable"
+    assert a3["neural"]["provider"] == "unavailable"
+    err_msgs = [e["error"] for e in a3["stage_errors"] if e["stage"] == "running_tribe"]
+    assert err_msgs and "primary:" in err_msgs[0] and "secondary:" in err_msgs[0]

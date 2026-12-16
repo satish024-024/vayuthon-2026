@@ -469,52 +469,77 @@ def create_job(filename: str, data: bytes) -> str:
 
 
 # ---------------------------------------------------------------- TRIBE import
-def run_tribe_inference(job_id: str, video_path: Path) -> None:
-    """Optional TRIBE_API_URL hook: POST video, import finite (T, 20484) preds.
+def _tribe_providers() -> list[tuple[str, str, str, float]]:
+    """Return configured TRIBE inference endpoints in failover order."""
+    default_timeout = float(os.environ.get("TRIBE_API_TIMEOUT_S", "120"))
+    candidates = [
+        (
+            "primary",
+            os.environ.get("TRIBE_API_URL", "").strip(),
+            os.environ.get("TRIBE_API_TOKEN", "").strip(),
+            default_timeout,
+        ),
+        (
+            "secondary",
+            os.environ.get("TRIBE_API_URL_2", "").strip(),
+            os.environ.get("TRIBE_API_TOKEN_2", "").strip(),
+            float(os.environ.get("TRIBE_API_TIMEOUT_S_2", str(default_timeout))),
+        ),
+    ]
+    return [c for c in candidates if c[1]]
 
-    When TRIBE_API_URL is unset, unreachable, or returns invalid shapes/data,
-    neural stays honestly unavailable and the job continues cleanly.
+
+def run_tribe_inference(job_id: str, video_path: Path) -> None:
+    """Optional TRIBE provider chain: primary TRIBE_API_URL -> secondary TRIBE_API_URL_2.
+
+    Tries primary, and on failure/timeout/invalid artifact tries secondary once.
+    When unset or all providers fail, neural stays honestly unavailable and the
+    job continues cleanly (never substitutes sample data).
     """
-    tribe_url = os.environ.get("TRIBE_API_URL", "").strip()
-    if not tribe_url:
+    providers = _tribe_providers()
+    if not providers:
         return
-    timeout_s = float(os.environ.get("TRIBE_API_TIMEOUT_S", "120"))
-    try:
-        set_status(job_id, "running_tribe")
-        headers = {}
-        tribe_token = os.environ.get("TRIBE_API_TOKEN", "").strip()
-        if tribe_token:
-            headers["X-Tribe-Token"] = tribe_token
-        with video_path.open("rb") as fh:
-            resp = httpx.post(
-                tribe_url,
-                data={"job_id": job_id},
-                files={"video": (video_path.name, fh, "video/mp4")},
-                headers=headers,
-                timeout=timeout_s,
-            )
-        if resp.status_code >= 400:
-            raise RuntimeError(f"HTTP {resp.status_code} from TRIBE_API_URL")
-        payload = resp.json()
-        npz_b64 = payload.get("predictions_npz_b64")
-        if not isinstance(npz_b64, str) or not npz_b64:
-            raise ValueError("response missing predictions_npz_b64")
-        npz_bytes = base64.b64decode(npz_b64)
-        segments = payload.get("segments")
-        metadata = payload.get("inference_metadata") or {}
-        set_status(job_id, "processing_signals")
-        import_tribe(job_id, npz_bytes, segments, metadata)
-    except Exception as exc:
-        analysis = load_analysis(job_id)
-        if analysis is not None:
-            analysis["neural"]["status"] = "unavailable"
-            analysis["stage_errors"].append(
-                {
-                    "stage": "running_tribe",
-                    "error": f"TRIBE inference unavailable: {exc}",
-                }
-            )
-            save_analysis(job_id, analysis)
+    set_status(job_id, "running_tribe")
+    failures: list[str] = []
+    for name, url, token, timeout_s in providers:
+        try:
+            headers = {"X-Tribe-Token": token} if token else {}
+            with video_path.open("rb") as fh:
+                resp = httpx.post(
+                    url,
+                    data={"job_id": job_id},
+                    files={"video": (video_path.name, fh, "video/mp4")},
+                    headers=headers,
+                    timeout=timeout_s,
+                )
+            if resp.status_code >= 400:
+                raise RuntimeError(f"HTTP {resp.status_code}")
+            payload = resp.json()
+            npz_b64 = payload.get("predictions_npz_b64")
+            if not isinstance(npz_b64, str) or not npz_b64:
+                raise ValueError("response missing predictions_npz_b64")
+            npz_bytes = base64.b64decode(npz_b64)
+            segments = payload.get("segments")
+            raw_meta = payload.get("inference_metadata")
+            metadata = dict(raw_meta) if isinstance(raw_meta, dict) else {}
+            metadata["provider"] = name
+            set_status(job_id, "processing_signals")
+            import_tribe(job_id, npz_bytes, segments, metadata)
+            return
+        except Exception as exc:
+            failures.append(f"{name}: {exc}")
+
+    analysis = load_analysis(job_id)
+    if analysis is not None:
+        analysis["neural"]["status"] = "unavailable"
+        analysis["neural"]["provider"] = "unavailable"
+        analysis["stage_errors"].append(
+            {
+                "stage": "running_tribe",
+                "error": f"TRIBE inference unavailable: {'; '.join(failures)}",
+            }
+        )
+        save_analysis(job_id, analysis)
 
 
 def compute_signal_summary(preds: np.ndarray, segments: list[dict]) -> dict:
@@ -596,8 +621,11 @@ def import_tribe(job_id: str, npz_bytes: bytes, segments: list, metadata: dict) 
         offset_applied_by=offset_by,
         signal_summary_file="signal_summary.json",
     )
-    if isinstance(metadata, dict) and metadata.get("modalities"):
-        analysis["neural"]["modalities"] = metadata["modalities"]
+    if isinstance(metadata, dict):
+        if metadata.get("modalities"):
+            analysis["neural"]["modalities"] = metadata["modalities"]
+        if metadata.get("provider"):
+            analysis["neural"]["provider"] = str(metadata["provider"])
     save_analysis(job_id, analysis)
     return analysis
 

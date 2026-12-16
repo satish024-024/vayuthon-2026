@@ -9,6 +9,7 @@ import {
   type AnalyzingRailNode,
 } from "@/lib/analyzing-progress";
 import { useJob } from "@/lib/job-context";
+import { loadCorticalMesh, loadSulcalDepth } from "@/lib/mesh";
 import type { JobStatus, JobStatusResponse, StimulusKind } from "@/lib/types";
 
 function useReducedMotionPreferred(): boolean {
@@ -218,6 +219,13 @@ export function AnalyzingView() {
     hasLiveStatusRef.current = liveStatus !== null;
   }, [liveStatus]);
 
+  // Preload cortical geometry in background during analyzing so Workspace renders without WebGL delay
+  useEffect(() => {
+    void loadCorticalMesh("pial").catch(() => undefined);
+    void loadSulcalDepth().catch(() => undefined);
+    void loadCorticalMesh("inflated").catch(() => undefined);
+  }, []);
+
   // Poll GET /jobs/{id} every 700ms until completed or failed (StepLoader controlled model)
   useEffect(() => {
     if (!jobId) return;
@@ -374,12 +382,14 @@ export function AnalyzingView() {
         }
       `}</style>
 
-      {/* Full-width 16:9 mockup stage */}
+      {/* Full-width 16:9 mockup stage — dims & dissolves artwork smoothly on 100% handoff */}
       <div className="w-full bg-[#FCF6F2]">
         <div
           role="region"
           aria-label="CUTWISE analyzing pipeline stage"
-          className="relative mx-auto aspect-[1672/941] w-full max-w-[1440px] bg-cover bg-center bg-no-repeat"
+          className={`relative mx-auto aspect-[1672/941] w-full max-w-[1440px] bg-cover bg-center bg-no-repeat transition-opacity duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isCompleted ? "opacity-80" : "opacity-100"
+          }`}
           style={{ backgroundImage: "url('/analyzing-bg.png')" }}
         >
           {/* Decorative wordmark home link */}
@@ -703,17 +713,20 @@ export function AnalyzingView() {
             role="alert"
             className="flex flex-col gap-3 border-l-2 border-danger pl-4 text-[13.5px]"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-semibold text-danger">
-                Analysis failed for job {jobId}
-              </span>
-              <Link
-                href="/"
-                className="font-medium text-coral underline focus-visible:outline-2 focus-visible:outline-neg hover:text-coral-hover"
-              >
-                Back to upload
-              </Link>
-            </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-semibold text-danger">
+                  Analysis failed for job {jobId}
+                </span>
+                <Link
+                  href="/"
+                  className="font-medium text-coral underline focus-visible:outline-2 focus-visible:outline-neg hover:text-coral-hover"
+                >
+                  Back to upload
+                </Link>
+              </div>
+              <p className="text-[12.5px] text-text-secondary">
+                What remains: uploaded file stays saved in this job directory. Next: inspect error details below, retry status, or upload another clip.
+              </p>
             {jobError ? (
               <p className="font-mono text-[12px] text-danger">
                 {jobError.message}

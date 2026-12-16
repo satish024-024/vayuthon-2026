@@ -716,11 +716,14 @@ export default function BrainCanvas({
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       gl={{
         antialias: true,
         alpha: true,
         toneMapping: THREE.NoToneMapping,
+      }}
+      onCreated={({ gl }) => {
+        gl.setClearColor(0xf5efe5, 0);
       }}
       camera={{
         fov: 38,

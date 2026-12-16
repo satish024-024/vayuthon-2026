@@ -82,9 +82,14 @@ export function JobList({
       ) : error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-danger/60 pl-4 text-[12.5px] text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-danger/60 pl-4 text-[12.5px]"
         >
-          <span>{error}</span>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-medium text-danger">{error}</span>
+            <span className="text-[12px] text-text-secondary">
+              What remains: saved local analyses stay on disk. Next: ensure backend is running on port 8000 and click Retry.
+            </span>
+          </div>
           {onRetry ? (
             <button
               type="button"

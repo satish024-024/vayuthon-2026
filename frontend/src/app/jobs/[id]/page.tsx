@@ -14,7 +14,10 @@ import {
   getPlayheadState,
   getTime,
   seekTo,
+  setHighlightInterval,
   setPlaying,
+  toggleFullscreen,
+  toggleMute,
   usePlayhead,
 } from "@/lib/playback";
 import { fmtTime, shotAt, timestepAt } from "@/lib/timeline";
@@ -48,19 +51,32 @@ function DebugOverlay() {
 function WorkspaceContent() {
   const { analysis } = useJob();
   const searchParams = useSearchParams();
-  const deepLinkedRef = useRef(false);
+  const lastDeepLinkRef = useRef<string | null>(null);
 
   const showDebug = searchParams.get("debug") === "1";
 
   useEffect(() => {
-    if (deepLinkedRef.current) return;
     const tParam = searchParams.get("t");
+    const endParam = searchParams.get("end");
+    const key = `${tParam ?? ""}|${endParam ?? ""}`;
+    if (lastDeepLinkRef.current === key) return;
+    lastDeepLinkRef.current = key;
+
     if (tParam !== null) {
-      const parsed = Number(tParam);
-      if (Number.isFinite(parsed) && parsed >= 0) {
-        seekTo(parsed);
+      const parsedStart = Number(tParam);
+      if (Number.isFinite(parsedStart) && parsedStart >= 0) {
+        seekTo(parsedStart);
+        const parsedEnd = endParam !== null ? Number(endParam) : NaN;
+        if (Number.isFinite(parsedEnd) && parsedEnd > parsedStart) {
+          setHighlightInterval({
+            start: parsedStart,
+            end: parsedEnd,
+            stopAtEnd: false,
+          });
+        } else {
+          setHighlightInterval(null);
+        }
       }
-      deepLinkedRef.current = true;
     }
   }, [searchParams]);
 
@@ -87,38 +103,45 @@ function WorkspaceContent() {
         return;
       }
 
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const lowerKey = e.key.toLowerCase();
+      if (lowerKey === "k") {
         e.preventDefault();
-        const dir = e.key === "ArrowRight" ? 1 : -1;
-        const current = getTime();
-        if (e.shiftKey && currentAnalysis.neural.timesteps.length > 0) {
-          const { index } = timestepAt(
-            currentAnalysis.neural.timesteps,
-            current
-          );
-          const nextIdx = Math.max(
-            0,
-            Math.min(currentAnalysis.neural.timesteps.length - 1, index + dir)
-          );
-          seekTo(currentAnalysis.neural.timesteps[nextIdx].start_s);
-        } else {
-          seekTo(current + dir * 1);
-        }
+        setPlaying(false);
         return;
       }
 
-      if (e.key === "[" || e.key === "]") {
+      if (lowerKey === "m") {
+        e.preventDefault();
+        toggleMute();
+        return;
+      }
+
+      if (lowerKey === "f") {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const step = e.shiftKey ? 1 : 5;
+        seekTo(getTime() + dir * step);
+        return;
+      }
+
+      if (e.key === "[" || e.key === "]" || lowerKey === "j" || lowerKey === "l") {
         if (currentAnalysis.shots.length === 0) return;
         e.preventDefault();
+        const forward = e.key === "]" || lowerKey === "l";
         const current = getTime();
         const curShot = shotAt(currentAnalysis.shots, current);
         const curIdx = curShot
           ? currentAnalysis.shots.findIndex((s) => s.id === curShot.id)
           : 0;
-        const nextIdx =
-          e.key === "]"
-            ? Math.min(currentAnalysis.shots.length - 1, curIdx + 1)
-            : Math.max(0, curIdx - 1);
+        const nextIdx = forward
+          ? Math.min(currentAnalysis.shots.length - 1, curIdx + 1)
+          : Math.max(0, curIdx - 1);
         seekTo(currentAnalysis.shots[nextIdx].start_s);
       }
     }
@@ -138,8 +161,8 @@ function WorkspaceContent() {
   }
 
   return (
-    <div className="cutwise-workspace-enter flex flex-1 flex-col">
-      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(232px,21fr)_minmax(0,58fr)_minmax(244px,21fr)] lg:divide-x lg:divide-[var(--hairline)]">
+    <div className="flex flex-1 flex-col">
+      <div className="cutwise-reveal-stage-1 grid flex-1 grid-cols-1 lg:grid-cols-[minmax(232px,21fr)_minmax(0,58fr)_minmax(244px,21fr)] lg:divide-x lg:divide-[var(--hairline)]">
         <div className="order-2 min-w-0 border-t border-[var(--hairline)] bg-surface-1/50 p-3 lg:order-1 lg:max-h-[calc(100vh-272px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
           <ErrorBoundary
             label="Video panel"
@@ -148,7 +171,7 @@ function WorkspaceContent() {
             <VideoPanel />
           </ErrorBoundary>
         </div>
-        <div className="order-1 min-w-0 bg-bg lg:order-2 lg:h-[calc(100vh-272px)] lg:min-h-[420px] lg:overflow-hidden">
+        <div className="cutwise-reveal-stage-2 order-1 min-w-0 bg-bg lg:order-2 lg:h-[calc(100vh-272px)] lg:min-h-[420px] lg:overflow-hidden">
           <ErrorBoundary
             label="Cortical viewer"
             fallbackNote="Video playback, shots, and timeline remain available."
@@ -166,7 +189,7 @@ function WorkspaceContent() {
         </div>
       </div>
 
-      <div className="border-t border-[var(--hairline)] bg-surface-1 px-3 py-2 lg:sticky lg:bottom-0 lg:z-30 lg:px-5 lg:shadow-[0_-6px_20px_-10px_rgba(27,26,31,0.07)]">
+      <div className="cutwise-reveal-stage-3 border-t border-[var(--hairline)] bg-surface-1 px-3 py-2 lg:sticky lg:bottom-0 lg:z-30 lg:px-5 lg:shadow-[0_-6px_20px_-10px_rgba(27,26,31,0.07)]">
         <ErrorBoundary
           label="Timeline"
           fallbackNote="Use Shots or Experiments tabs if timeline rendering fails."

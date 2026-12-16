@@ -200,7 +200,7 @@ export function ExperimentsView() {
           </div>
           <p className="text-text">{persistedBanner.message}</p>
           <p className="text-[12.5px] text-text-secondary">
-            No experiments were fabricated. Set{" "}
+            What remains: shot breakdown, timeline, and brain predictions stay intact and no experiments were fabricated. Next: set{" "}
             <code className="font-mono text-text">
               GEMINI_API_KEY
             </code>{" "}
@@ -209,8 +209,8 @@ export function ExperimentsView() {
             to query{" "}
             <code className="font-mono text-text">
               gemini-2.5-flash
-            </code>{" "}
-            using this job&apos;s shots, signal summary, and timing.
+            </code>
+            .
           </p>
         </div>
       ) : null}
@@ -233,8 +233,7 @@ export function ExperimentsView() {
             </ul>
           ) : null}
           <p className="text-[12.5px] text-text-secondary">
-            No invalid recommendations were stored. The rest of the workspace
-            remains available.
+            What remains: no invalid recommendations were stored and shots, timeline, and brain predictions stay intact. Next: inspect backend logs and retry generation.
           </p>
         </div>
       ) : null}

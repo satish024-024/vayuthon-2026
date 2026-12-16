@@ -356,8 +356,8 @@ export function BrainViewer() {
             title="Cortical predictions unavailable"
             reason={
               verticesState.status === "unavailable"
-                ? verticesState.reason
-                : COPY.fallbackReasons.neuralUnavailable(analysis.neural.status)
+                ? `${verticesState.reason} Video playback, timeline, and shot breakdown remain available.`
+                : `${COPY.fallbackReasons.neuralUnavailable(analysis.neural.status)} Video playback, timeline, and shot breakdown remain available; open Shots or connect TRIBE GPU inference to populate vertex data.`
             }
           />
           {neuralStageErrors.map((se, idx) => (

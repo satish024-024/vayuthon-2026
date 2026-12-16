@@ -56,18 +56,21 @@ export function ExperimentCard({
           <Badge tone="neutral">confidence {String(rec.confidence)}</Badge>
         </div>
 
-        <span className="font-mono text-[22px] font-semibold tracking-tight tabular-nums text-text">
+        <Link
+          href={`${workspaceBase}?t=${rec.start_time}&end=${rec.end_time}`}
+          className="font-mono text-[22px] font-semibold tracking-tight tabular-nums text-text transition-colors duration-120 hover:text-coral"
+        >
           {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}
-        </span>
+        </Link>
 
         <Link
-          href={`${workspaceBase}?t=${rec.start_time}`}
+          href={`${workspaceBase}?t=${rec.start_time}&end=${rec.end_time}`}
           className="group ui-squash inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface-2 px-3.5 py-1.5 text-[12px] font-semibold text-text hover:border-coral hover:bg-surface-warn hover:text-coral"
         >
-          <span>Open at {fmtTime(rec.start_time)}</span>
+          <span>Inspect {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}</span>
           <span
             aria-hidden="true"
-            className="inline-block transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+            className="inline-block transition-transform duration-120 group-hover:translate-x-0.5 motion-reduce:transform-none"
           >
             →
           </span>

@@ -8,9 +8,17 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { SegmentedPill } from "./SegmentedPill";
+import { keyframeUrl } from "../../lib/api";
 import { COPY } from "../../lib/copy";
 import { useJob } from "../../lib/job-context";
-import { seekTo, usePlayhead } from "../../lib/playback";
+import {
+  getPlayheadState,
+  playInterval,
+  seekTo,
+  setHighlightInterval,
+  setPlaying,
+  usePlayhead,
+} from "../../lib/playback";
 import { fmtTime, shotAt, timestepAt, xScale } from "../../lib/timeline";
 import type {
   Recommendation,
@@ -168,18 +176,21 @@ function computeYRange(
 }
 
 export function Timeline() {
-  const { analysis, signal, recommendations } = useJob();
+  const { jobId, analysis, signal, recommendations } = useJob();
   const [metric, setMetric] = useState<SignalMetricKey>("mean_abs_response");
   const [hoveredShotId, setHoveredShotId] = useState<string | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{
     x: number;
     t: number;
-    index: number;
-    value: number;
+    index: number | null;
+    value: number | null;
+    shot: Shot | null;
   } | null>(null);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const draggingRef = useRef(false);
+  const wasPlayingBeforeDragRef = useRef(false);
+  const highlightedInterval = usePlayhead((s) => s.highlightedInterval);
 
   const duration = analysis?.video.duration_s ?? 0;
   const shots = useMemo(() => analysis?.shots ?? [], [analysis?.shots]);
@@ -235,6 +246,10 @@ export function Timeline() {
     const t = clientXToTime(e.clientX);
     if (t === null) return;
     draggingRef.current = true;
+    wasPlayingBeforeDragRef.current = getPlayheadState().playing;
+    if (wasPlayingBeforeDragRef.current) {
+      setPlaying(false);
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     seekTo(t);
   };
@@ -245,18 +260,24 @@ export function Timeline() {
     if (draggingRef.current) {
       seekTo(t);
     }
+    const hoveredShot = shotAt(shots, t);
+    let stepIndex: number | null = null;
+    let stepValue: number | null = null;
     if (series.length > 0 && timesteps.length > 0) {
       const match = timestepAt(timesteps, t);
       if (match.index >= 0 && match.index < series.length) {
         const pt = series[match.index];
-        setHoverInfo({
-          x: xScale(t, duration, PAD_L, PLOT_W),
-          t,
-          index: pt.index,
-          value: pt[metric],
-        });
+        stepIndex = pt.index;
+        stepValue = pt[metric];
       }
     }
+    setHoverInfo({
+      x: xScale(t, duration, PAD_L, PLOT_W),
+      t,
+      index: stepIndex,
+      value: stepValue,
+      shot: hoveredShot,
+    });
   };
 
   const handlePointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -264,6 +285,10 @@ export function Timeline() {
       draggingRef.current = false;
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      if (wasPlayingBeforeDragRef.current) {
+        wasPlayingBeforeDragRef.current = false;
+        setPlaying(true);
       }
     }
   };
@@ -293,9 +318,37 @@ export function Timeline() {
   return (
     <section aria-label="Timeline" className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-[13px] font-semibold text-text">Timeline</span>
           <PlayheadReadout duration={duration} />
+          {highlightedInterval ? (
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-ink/35 bg-surface-warn px-2.5 py-0.5 text-[11px]">
+              <span className="font-mono tabular-nums text-amber-ink">
+                {fmtTime(highlightedInterval.start)}–{fmtTime(highlightedInterval.end)}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  playInterval(
+                    highlightedInterval.start,
+                    highlightedInterval.end,
+                    highlightedInterval.label
+                  )
+                }
+                className="font-semibold text-coral hover:text-coral-hover"
+              >
+                Play interval
+              </button>
+              <button
+                type="button"
+                aria-label="Clear highlighted interval"
+                onClick={() => setHighlightInterval(null)}
+                className="text-text-muted hover:text-text"
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-2 text-[12px] text-text-secondary">
@@ -535,6 +588,11 @@ export function Timeline() {
                     className="cursor-pointer"
                     onPointerDown={(e) => {
                       e.stopPropagation();
+                      setHighlightInterval({
+                        start: rec.start_time,
+                        end: rec.end_time,
+                        stopAtEnd: false,
+                      });
                       seekTo(rec.start_time);
                     }}
                   >
@@ -562,6 +620,29 @@ export function Timeline() {
               })}
             </g>
 
+            {/* Evidence interval highlight band */}
+            {highlightedInterval && duration > 0 ? (() => {
+              const hx1 = xScale(highlightedInterval.start, duration, PAD_L, PLOT_W);
+              const hx2 = xScale(highlightedInterval.end, duration, PAD_L, PLOT_W);
+              const hw = Math.max(4, hx2 - hx1);
+              return (
+                <g pointerEvents="none">
+                  <rect
+                    x={hx1}
+                    y={PLAYHEAD_Y1}
+                    width={hw}
+                    height={PLAYHEAD_Y2 - PLAYHEAD_Y1}
+                    rx={4}
+                    fill="var(--amber)"
+                    fillOpacity={0.14}
+                    stroke="var(--amber-ink)"
+                    strokeDasharray="3 2"
+                    strokeWidth={1.1}
+                  />
+                </g>
+              );
+            })() : null}
+
             {/* Full-height hover scrub preview line */}
             {hoverInfo && (
               <line
@@ -580,22 +661,35 @@ export function Timeline() {
             <PlayheadLine duration={duration} />
           </svg>
 
-          {/* Compact hover scrub tooltip */}
-          {hoverInfo && hasSignal && (
+          {/* Hover scrub tooltip with timestamp, shot keyframe preview, & step value */}
+          {hoverInfo ? (
             <div
-              className="pointer-events-none absolute top-3 z-10 rounded-full border border-[var(--hairline)] bg-surface-1 px-2.5 py-0.5 font-mono text-[11px] text-text tabular-nums shadow-sm"
+              className="pointer-events-none absolute top-2 z-20 flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-surface-1 px-2 py-1 font-mono text-[11px] text-text tabular-nums shadow-sm"
               style={{
-                left: `${Math.min(78, Math.max(8, (hoverInfo.x / SVG_W) * 100))}%`,
+                left: `${Math.min(72, Math.max(6, (hoverInfo.x / SVG_W) * 100))}%`,
               }}
             >
-              <span>
-                {fmtTime(hoverInfo.t)} · step #{hoverInfo.index}
-              </span>
-              <span className="ml-2 font-medium text-coral">
-                {hoverInfo.value.toFixed(4)}
-              </span>
+              {hoverInfo.shot?.keyframe ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={keyframeUrl(jobId, hoverInfo.shot.id)}
+                  alt=""
+                  className="h-6 w-10 shrink-0 rounded-[4px] border border-[var(--hairline)] object-cover"
+                />
+              ) : null}
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span>{fmtTime(hoverInfo.t)}</span>
+                {hoverInfo.shot ? (
+                  <span className="text-text-secondary">#{hoverInfo.shot.index}</span>
+                ) : null}
+                {hoverInfo.index !== null && hoverInfo.value !== null ? (
+                  <span className="font-medium text-coral">
+                    t{hoverInfo.index} · {hoverInfo.value.toFixed(4)}
+                  </span>
+                ) : null}
+              </div>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 

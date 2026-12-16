@@ -71,7 +71,7 @@ export function getOpenHemiOffset(surface: CorticalSurfaceKind): number {
 export const MESH_ROTATION: [number, number, number] = [-Math.PI / 2, 0, 0];
 export const OPEN_HEMI_OFFSET = 34;
 export const PRESET_TWEEN_MS = 600;
-export const SURFACE_MORPH_MS = 600;
+export const SURFACE_MORPH_MS = 750;
 export const AUTO_ORBIT_SPEED = 0.55;
 
 export function detectWebGLSupport(): boolean {

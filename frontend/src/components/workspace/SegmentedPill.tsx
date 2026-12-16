@@ -100,7 +100,7 @@ export function SegmentedPill<T extends string>({
             height: pill.height,
             transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
           }}
-          className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text shadow-xs transition-[transform,width,height] duration-[250ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
+          className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text shadow-xs transition-[transform,width,height] duration-[220ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
         />
       ) : null}
 
@@ -127,7 +127,7 @@ export function SegmentedPill<T extends string>({
                 e.currentTarget.blur();
               }
             }}
-            className={`relative z-10 rounded-full font-medium whitespace-nowrap transition-[transform,color] duration-[220ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-x-[1.04] active:scale-y-[0.94] disabled:pointer-events-none motion-reduce:transform-none motion-reduce:transition-none ${padClass} ${
+            className={`relative z-10 rounded-full font-medium whitespace-nowrap transition-[transform,color] duration-[90ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] disabled:pointer-events-none motion-reduce:transform-none motion-reduce:transition-none ${padClass} ${
               mono ? "font-mono tabular-nums" : ""
             } ${
               active

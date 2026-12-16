@@ -136,7 +136,10 @@ function JobShell({ children }: { children: ReactNode }) {
               Back to jobs
             </Link>
           </div>
-          <p className="mb-4 text-sm text-text">{error.message}</p>
+          <p className="mb-1.5 text-sm font-medium text-text">{error.message}</p>
+          <p className="mb-4 text-xs text-text-secondary">
+            Other saved jobs remain available on the home screen. Retry once the backend is running, or return to all jobs.
+          </p>
           <button
             type="button"
             onClick={reload}
@@ -193,7 +196,7 @@ function JobShell({ children }: { children: ReactNode }) {
                     height: pill.height,
                     transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
                   }}
-                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text shadow-xs transition-[transform,width,height] duration-[240ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
+                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text shadow-xs transition-[transform,width,height] duration-[220ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
                 />
               ) : null}
 

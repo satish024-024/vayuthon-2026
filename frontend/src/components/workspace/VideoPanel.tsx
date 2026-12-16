@@ -11,6 +11,8 @@ import {
   registerVideo,
   seekTo,
   setPlaying,
+  toggleFullscreen,
+  toggleMute,
   usePlayhead,
 } from "../../lib/playback";
 import { fmtTime } from "../../lib/timeline";
@@ -40,10 +42,10 @@ export function VideoPanel() {
   const { jobId, analysis } = useJob();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [rate, setRate] = useState<number>(1);
-  const [muted, setMuted] = useState(false);
   const [failure, setFailure] = useState<LoadFailure | null>(null);
   const time = usePlayhead((s) => s.time);
   const playing = usePlayhead((s) => s.playing);
+  const muted = usePlayhead((s) => s.muted);
 
   useEffect(() => {
     return registerVideo(videoRef.current);
@@ -87,11 +89,6 @@ export function VideoPanel() {
     if (el) el.playbackRate = next;
   }
 
-  function applyMuted(next: boolean, el: HTMLVideoElement | null) {
-    setMuted(next);
-    if (el) el.muted = next;
-  }
-
   if (!analysis || !video) {
     return (
       <div className="py-4 text-[13px] text-text-secondary">
@@ -128,7 +125,7 @@ export function VideoPanel() {
               role="alert"
               className="flex min-h-[180px] flex-col justify-center gap-2 border-l-2 border-danger/60 pl-4 text-[13px]"
             >
-              <p className="font-semibold text-danger">Video could not be loaded.</p>
+              <p className="font-semibold text-danger">Video stream could not be loaded.</p>
               <p className="font-mono text-[12px] tabular-nums text-text">
                 {activeFailure.status !== null
                   ? `HTTP ${activeFailure.status}`
@@ -136,6 +133,9 @@ export function VideoPanel() {
               </p>
               <p className="text-[12px] text-text-secondary">
                 {activeFailure.message}
+              </p>
+              <p className="text-[11.5px] text-text-muted">
+                Shots, timeline, and cortical predictions remain available. Check the backend server or open another job.
               </p>
             </div>
           ) : null}
@@ -222,18 +222,29 @@ export function VideoPanel() {
             />
           </div>
 
-          <button
-            type="button"
-            aria-pressed={muted}
-            className={`ui-squash h-8 rounded-full border px-3 font-mono text-[12px] tabular-nums ${
-              muted
-                ? "border-coral/60 bg-surface-warn font-medium text-coral"
-                : "border-[var(--hairline)] bg-surface-2 text-text-secondary hover:border-[var(--border)] hover:text-text"
-            }`}
-            onClick={afterClick(() => applyMuted(!muted, videoRef.current))}
-          >
-            {muted ? "Unmute" : "Mute"}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={muted}
+              title="Toggle mute (M)"
+              className={`ui-squash h-8 rounded-full border px-3 font-mono text-[12px] tabular-nums ${
+                muted
+                  ? "border-coral/60 bg-surface-warn font-medium text-coral"
+                  : "border-[var(--hairline)] bg-surface-2 text-text-secondary hover:border-[var(--border)] hover:text-text"
+              }`}
+              onClick={afterClick(() => toggleMute())}
+            >
+              {muted ? "Unmute" : "Mute"}
+            </button>
+            <button
+              type="button"
+              title="Fullscreen video (F)"
+              className={CONTROL_CLASS}
+              onClick={afterClick(() => toggleFullscreen())}
+            >
+              Full
+            </button>
+          </div>
         </div>
       </div>
       ) : null}

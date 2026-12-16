@@ -773,9 +773,14 @@ export function UploadPanel({
                   </div>
 
                   {row.error ? (
-                    <p role="alert" className="text-[12px] text-danger">
-                      {row.error}
-                    </p>
+                    <div role="alert" className="text-[12px]">
+                      <p className="font-medium text-danger">{row.error}</p>
+                      <p className="text-[11.5px] text-text-secondary">
+                        {row.kind === null || row.file.size <= 0
+                          ? "What remains: queue stays intact. Next: choose a valid .mp4, .mov, .mp3, .wav, .png, or .jpg under 200 MB."
+                          : "What remains: your file stays queued locally. Next: check the backend server and click Retry."}
+                      </p>
+                    </div>
                   ) : null}
 
                   <div

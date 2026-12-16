@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { keyframeUrl } from "@/lib/api";
 import { useJob } from "@/lib/job-context";
 import type { Shot, SignalPoint } from "@/lib/types";
+import { ShotsStrip } from "./ShotsStrip";
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -115,6 +116,9 @@ export function ShotsView() {
         <p className="type-body text-text-secondary">
           {error?.message ?? "Analysis data could not be loaded for this job."}
         </p>
+        <p className="text-[12.5px] text-text-muted">
+          What remains: saved jobs remain intact on the backend. Next: retry the page or return to the upload screen.
+        </p>
         <Link
           href="/"
           className="ui-press rounded-full border border-[var(--border)] bg-surface-2 px-4 py-1.5 text-[12px] font-medium text-text hover:border-coral hover:text-coral"
@@ -208,6 +212,9 @@ export function ShotsView() {
           </ul>
         </div>
       )}
+
+      {/* Smooth horizontal keyframe slider above editorial rows */}
+      <ShotsStrip shots={shots} jobId={jobId} shotMeans={shotMeans} />
 
       {/* Desktop editorial table */}
       <div className="hidden md:block">

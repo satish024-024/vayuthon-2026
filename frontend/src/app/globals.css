@@ -143,28 +143,28 @@ body {
 
 .ui-press {
   transition:
-    transform 180ms var(--ease-spring),
-    background-color 180ms ease-out,
-    border-color 180ms ease-out,
-    color 180ms ease-out,
-    box-shadow 180ms ease-out,
-    opacity 180ms ease-out;
+    transform 90ms var(--ease-out),
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out,
+    box-shadow 120ms ease-out,
+    opacity 120ms ease-out;
 }
 
 .ui-press:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.985);
 }
 
 .ui-squash {
   transition:
-    transform 220ms var(--ease-spring),
-    background-color 180ms ease-out,
-    border-color 180ms ease-out,
-    color 180ms ease-out;
+    transform 90ms var(--ease-spring),
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
 }
 
 .ui-squash:active:not(:disabled) {
-  transform: scaleX(1.03) scaleY(0.94);
+  transform: scale(0.985);
 }
 
 @keyframes cutwiseWorkspaceEnter {
@@ -179,7 +179,19 @@ body {
 }
 
 .cutwise-workspace-enter {
-  animation: cutwiseWorkspaceEnter 240ms var(--ease-out) both;
+  animation: cutwiseWorkspaceEnter 380ms var(--ease-out) both;
+}
+
+.cutwise-reveal-stage-1 {
+  animation: cutwiseWorkspaceEnter 360ms var(--ease-out) 0ms both;
+}
+
+.cutwise-reveal-stage-2 {
+  animation: cutwiseWorkspaceEnter 420ms var(--ease-out) 110ms both;
+}
+
+.cutwise-reveal-stage-3 {
+  animation: cutwiseWorkspaceEnter 440ms var(--ease-out) 220ms both;
 }
 
 @keyframes cutwiseOriginOpen {
@@ -215,11 +227,11 @@ body {
 
 .ui-hover-lift {
   transition:
-    transform 200ms var(--ease-spring),
-    background-color 180ms ease-out,
-    border-color 180ms ease-out,
-    color 180ms ease-out,
-    box-shadow 180ms ease-out;
+    transform 120ms var(--ease-out),
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out,
+    box-shadow 120ms ease-out;
 }
 
 .ui-hover-lift:hover:not(:disabled) {
@@ -227,7 +239,7 @@ body {
 }
 
 .ui-hover-lift:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: scale(0.985);
 }
 
 button:focus-visible,

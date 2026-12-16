@@ -89,9 +89,10 @@ export async function getSignal(jobId: string): Promise<SignalSummary | null> {
 export async function getRecommendations(
   jobId: string
 ): Promise<Recommendation[]> {
-  return fetchJson<Recommendation[]>(
+  const body = await fetchJson<{ recommendations: Recommendation[] }>(
     `/jobs/${encodeURIComponent(jobId)}/recommendations`
   );
+  return body.recommendations;
 }
 
 export interface VerticesResponse {

@@ -1,0 +1,10 @@
+name: local_verify_ui
+title: Local verify ui
+description: 'Verify a UI change with Playwright at 390px and 1280px: screenshots, console/network errors, buttons, overlays, scrolling. Never claim verified without screenshots.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true

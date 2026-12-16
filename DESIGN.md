@@ -1,32 +1,42 @@
 # CUTWISE Design System (agents: follow this every UI change)
-Direction (Satish, 16 Dec): LIGHT brain-neuro theme. Vibrant good colours. NOT too dark, NOT AI slop.
+Direction (Satish, 16 Dec — v2 de-slop): LIGHT warm studio stage, single clean sans typography, zero candy highlight chips/pills, TRIBE-demo-level pial cortical surface as undisputed hero.
 
 ## Principle
-Bright laboratory-meets-gallery: warm off-white stage, vibrant neuro palette, brain activity as living colour. Joyful, premium, human.
+Museum-grade scientific workspace: quiet warm paper stage, crisp editorial sans hierarchy, minimal chrome, and the 3D pial cortex with living hot-metal activity as the focal point. Restraint everywhere outside the brain.
 
 ## Color
-- Stage: warm paper #FAF7F2 / #FFFDF9 surfaces, soft tint panels (mint #E6F4EA, sky #E3EEFB, peach #FDEBD7, lavender #ECE7FA).
-- Ink: deep plum-navy #1E1B2E primary, #5A5570 secondary, #8B87A3 muted. Hairlines #E8E2D9.
-- Vibrant accents: coral #FF5A5F, amber #FFB020, teal #00B8A9, violet #7C5CFF, sky #2E9BFF. Use as purposeful pops (active states, playhead, series, chips), never rainbow soup, never purple-blue gradient backgrounds.
-- Brain: porcelain cortex on light stage; activity hot-metal (red->orange->amber) + teal/blue negative; legend numeric -limit/0/+limit always.
-- BANNED: dark dashboard theme, purple gradients, glassmorphism, glow shadows, emoji icons, generic card grids, grey-on-grey.
+- Stage: warm paper `#FAF7F2` background, `#FFFDF9` primary surface, `#F2ECE2` secondary surface. Hairlines `#E5DDD0`, borders `#D4C9B8`.
+- Ink: `#1B1A1F` primary, `#575361` secondary, `#7D7887` muted.
+- Quiet purposeful accents ONLY:
+  - Primary action & positive cortical peak / playhead: vermilion `#E0483E` (hover `#C93B32`), amber highlight `#F59E0B` only inside cortical hot-metal ramp and timeline recommendation markers.
+  - Negative cortical scale & keyboard focus ring: slate-cobalt `#1D6FA5`.
+  - Status indicators: plain text + 6px dot (`#1F7A5A` completed, `#B86E00` in progress, `#C93535` failed) — NEVER colored pill badges.
+- Brain: porcelain cortex (`#ECEAE4` gyri, `#A09C94` sulcal depth shading) on a quiet warm studio backdrop; hot-metal positive ramp (crimson -> vermilion -> orange -> amber-gold) + cool slate-blue negative ramp with signed honesty; numeric `-limit / 0 / +limit` legend always.
+- BANNED: green/purple/teal highlight chips/pills, cursive/script fonts, rainbow section dots, pastel tint-panel cards, dark dashboard theme, purple gradients, glassmorphism, glow shadows, emoji icons, generic card grids.
 
 ## Type
-- Display: elegant cursive/script for hero words + section accents only (e.g. "CUTWISE" wordmark accent, hero headline word, empty-state flourish) - tasteful, readable, never body text.
-- UI/body: one clean sans (Inter/system). H1 40-56, H2 28-32, body 15-17/1.55, labels 13, micro caps 11 letterspaced.
-- Mono for numbers/timecodes/IDs, tabular numerals.
+- Single refined sans family (`Inter` / system sans) across all headings, UI controls, and body copy:
+  - Display H1: `36–44px`, weight `600`, tracking `-0.03em`, line-height `1.08`.
+  - Title H2: `20–24px`, weight `600`, tracking `-0.02em`.
+  - Panel heading: `15–16px`, weight `600`, tracking `-0.01em`.
+  - Body: `14–15px`, line-height `1.55`.
+  - Caption / label: `12–13px`.
+  - Micro section label: `11px`, weight `600`, tracking `0.08em`, uppercase, muted ink.
+- Mono (`JetBrains Mono`, tabular numerals) ONLY for timestamps, numeric readouts, IDs, and code identifiers — rendered as plain text, never inside colored highlight pills.
 
 ## Geometry & spacing
-- Radius 24 cards, pill controls/scrubber, 12 inputs. Soft tint surfaces + hairlines, subtle warm shadow only.
-- Generous negative space; pill clusters 12-16px gaps. Hierarchy brain hero > video > moment > timeline pinned.
+- Radius `16–20px` for major containers, `10px` for media/inputs, pills only for segmented controls and primary CTAs. Hairlines + subtle surface shifts instead of heavy boxed borders.
+- Workspace hero hierarchy: Pial cortical viewer is dominant center stage (`~58%` width on desktop), flanked by compact video (`~21%`) and moment (`~21%`) columns, with compact pinned timeline at bottom on desktop.
 
-## Motion (high-craft, never decoration-only)
-- Tap pill glide segmented controls; button-to-progress Analyze; skeleton handoff processing->workspace; toggle squash; magnetic hero CTA desktop; origin-aware menus.
-- Brain interpolated between 1s timesteps (disclosed), slow idle auto-orbit stops on interaction, view tweens 600ms ease-out.
-- Upload drag glow/scale + real byte progress; processing stage pulse + check draw-in, NO fake percent. Reduced-motion respected.
+## Brain & Motion
+- Default surface: **Pial** (`fsaverage5` pial_left + pial_right, 20484 vertices lh then rh) with real gyri/sulci, sulcal curvature shading, soft 3-point studio lighting + subtle specular, smooth normals.
+- **Inflated** surface available via segmented toggle (`Pial | Inflated`), smoothly morphing vertex positions and normals in 600ms ease-out.
+- Open hemispheres view splits LH/RH smoothly; idle auto-orbit stops on interaction; vertex colors smoothly interpolated between 1s timesteps (disclosed); reduced-motion respected.
 
 ## Honesty copy (binding)
-"Predicted fMRI response (TRIBE v2, average-subject fsaverage5 surface). Not a live scan of any person." Never emotion/attention/boredom/virality. Measured / evidence / hypothesis separated.
+"Predicted fMRI response (TRIBE v2, average-subject fsaverage5 surface). Not a live scan of any person." Never emotion/attention/boredom/virality. Measured / model / hypothesis separated in plain editorial text.
 
-## Inspiration (structure/motion only, never assets)
-Dribbble, 21st.dev, Land-book, Httpster, Component Gallery, Uiverse single components, TRIBE v2 demo brain presentation, awesome-design-md format.
+## Owner verdict 16 Dec 12:08 IST (binding)
+- NO boxes/cards around everything. Layout by whitespace, hairlines, alignment only.
+- NO highlight chips/badges in green/purple/teal/any candy color. No mono-label pills.
+- Status/metadata = plain text. Color only in brain activity + one restrained accent.

@@ -43,3 +43,5 @@ Museum-grade scientific workspace: quiet warm paper stage, crisp editorial sans 
 
 ## Owner mockup override (2026-12-16 13:41 IST)
 Upload screen follows docs/design-reference/upload-screen-mockup.png as-is: hero "Every frame tells a story." with cursive accent on the second phrase (owner-supplied, supersedes the earlier cursive removal for this headline only), left media-cards-into-tray illustration, right dashed dropzone, red Browse pill, lane labels with icons, processing rail with active Upload node, italic honesty footer. No other candy colours/chips; rest of DESIGN.md stands.
+
+Owner correction 2026-12-16 14:00 IST: CSS recreation fonts/styles rejected. Upload screen uses the mockup image itself as background (frontend/public/upload-bg.png) with functional transparent overlays for dropzone, Browse, and sample workspace. Exact design fidelity over recreated CSS.

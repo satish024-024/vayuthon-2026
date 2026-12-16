@@ -38,6 +38,12 @@ function validateFileClient(file: File): string | null {
   return null;
 }
 
+function fileExtBadge(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  if (dot < 0) return "VID";
+  return filename.slice(dot + 1).toUpperCase().slice(0, 4) || "VID";
+}
+
 function formatMegabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -196,12 +202,14 @@ export function UploadPanel() {
     uploading && progress !== null && progress.total > 0 && progress.loaded >= progress.total;
 
   return (
-    <section aria-labelledby="upload-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="upload-heading" className="flex flex-col gap-3.5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="upload-heading" className="type-title text-text">
           Upload a video
         </h2>
-        <span className="type-mono text-text-muted">max 200 MB</span>
+        <span className="type-mono rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] text-text-secondary">
+          max 200 MB
+        </span>
       </div>
 
       <div
@@ -220,12 +228,12 @@ export function UploadPanel() {
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`group relative flex min-h-[188px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius)] border px-6 py-7 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] motion-reduce:transform-none motion-reduce:transition-none ${
+        className={`group relative flex min-h-[208px] cursor-pointer flex-col items-center justify-center rounded-[24px] border px-6 py-8 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out)] motion-reduce:transform-none motion-reduce:transition-none ${
           dragging
-            ? "scale-[1.01] border-accent bg-accent-dim/60 shadow-[0_0_0_4px_rgba(232,163,61,0.14)]"
+            ? "scale-[1.015] border-coral bg-tint-peach shadow-[0_0_0_5px_var(--accent-ring)]"
             : uploading
-              ? "cursor-wait border-border bg-surface-1"
-              : "border-dashed border-border bg-surface-1/70 hover:border-text-muted hover:bg-surface-1"
+              ? "cursor-wait border-[var(--border)] bg-surface-1 shadow-warm"
+              : "border-dashed border-[var(--border)] bg-surface-1 hover:border-sky hover:bg-tint-sky/35 shadow-warm"
         }`}
       >
         <input
@@ -239,23 +247,23 @@ export function UploadPanel() {
 
         {selectedFile && (uploading || error) ? (
           <div className="flex w-full max-w-md flex-col gap-3 text-left">
-            <div className="flex items-center justify-between gap-3 rounded-[var(--radius)] bg-surface-2 px-3.5 py-2.5 ring-1 ring-[var(--hairline)] transition-all duration-200 ease-[var(--ease-out)] motion-reduce:transition-none">
+            <div className="flex items-center justify-between gap-3 rounded-[16px] border border-[var(--hairline)] bg-surface-2/80 px-3.5 py-2.5 transition-all duration-200 ease-[var(--ease-out)] motion-reduce:transition-none">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius)] font-mono text-[11px] ${
+                  className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-[10px] font-mono text-[10.5px] font-semibold ${
                     error
-                      ? "bg-danger/15 text-danger"
-                      : "bg-accent-dim text-accent"
+                      ? "bg-tint-peach text-danger"
+                      : "bg-tint-sky text-sky-ink"
                   }`}
                 >
-                  MP4
+                  {fileExtBadge(selectedFile.name)}
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-medium text-text">
                     {selectedFile.name}
                   </p>
-                  <p className="type-mono text-[11px] text-text-muted">
+                  <p className="type-mono text-[11px] text-text-secondary">
                     {progress && uploading
                       ? `${formatMegabytes(progress.loaded)} / ${formatMegabytes(progress.total)}`
                       : formatMegabytes(selectedFile.size)}
@@ -263,12 +271,12 @@ export function UploadPanel() {
                 </div>
               </div>
 
-              <span className="type-mono shrink-0 text-[11px] text-text-muted">
+              <span className="type-mono shrink-0 text-[11px] font-medium text-text-secondary">
                 {error
                   ? "failed"
                   : uploadCompleteAwaitingServer
                     ? "queued"
-                    : `${Math.round(ratio * 100)}%`}
+                    : `${formatMegabytes(progress?.loaded ?? 0)}`}
               </span>
             </div>
 
@@ -280,42 +288,42 @@ export function UploadPanel() {
                   aria-valuemin={0}
                   aria-valuemax={progress.total}
                   aria-valuenow={progress.loaded}
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
+                  className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
                 >
                   <div
-                    className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out motion-reduce:transition-none"
+                    className="h-full rounded-full bg-coral transition-[width] duration-150 ease-out motion-reduce:transition-none"
                     style={{ width: `${(ratio * 100).toFixed(1)}%` }}
                   />
                 </div>
-                <p className="type-caption">
+                <p className="text-[12px] text-text-secondary">
                   {uploadCompleteAwaitingServer
                     ? "Bytes received — creating analysis job…"
                     : "Uploading video bytes to local backend…"}
                 </p>
               </div>
             ) : (
-              <p className="type-caption text-center">
+              <p className="text-center text-[12px] text-text-secondary">
                 Click or drop another file to try again
               </p>
             )}
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2.5">
+          <div className="flex flex-col items-center gap-3">
             <div
               aria-hidden="true"
-              className={`flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border transition-colors duration-200 motion-reduce:transition-none ${
+              className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-200 motion-reduce:transition-none ${
                 dragging
-                  ? "border-accent bg-accent-dim text-accent"
-                  : "border-[var(--hairline)] bg-surface-2 text-text-muted group-hover:text-text"
+                  ? "-translate-y-1 border-coral bg-coral text-surface-1"
+                  : "border-[var(--hairline)] bg-tint-sky text-sky-ink group-hover:-translate-y-0.5 group-hover:bg-sky group-hover:text-surface-1"
               }`}
             >
               <svg
-                width="18"
-                height="18"
+                width="19"
+                height="19"
                 viewBox="0 0 18 18"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="1.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
@@ -325,7 +333,7 @@ export function UploadPanel() {
               </svg>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-[14px] font-medium text-text">
+              <span className="text-[14.5px] font-medium text-text">
                 {dragging
                   ? "Release to upload video"
                   : "Drop a video file here, or click to browse"}
@@ -341,7 +349,7 @@ export function UploadPanel() {
       {error && (
         <div
           role="alert"
-          className="rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-3.5 py-2.5 text-[12px] text-danger"
+          className="rounded-[12px] border border-danger/40 bg-tint-peach px-3.5 py-2.5 text-[12.5px] text-danger"
         >
           {error}
         </div>

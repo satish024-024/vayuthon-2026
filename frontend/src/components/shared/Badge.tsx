@@ -12,12 +12,12 @@ export type BadgeTone =
   | "danger";
 
 const TONE_CLASS: Record<BadgeTone, string> = {
-  observed: "border-border text-text",
-  model: "border-neg text-text",
-  hypothesis: "border-dashed border-border text-text-muted",
-  neutral: "border-border text-text-muted",
-  ok: "border-ok text-ok",
-  danger: "border-danger text-danger",
+  observed: "border-teal/30 bg-tint-mint text-teal-ink",
+  model: "border-sky/30 bg-tint-sky text-sky-ink",
+  hypothesis: "border-dashed border-violet/40 bg-tint-lavender text-violet",
+  neutral: "border-[var(--hairline)] bg-surface-2 text-text-secondary",
+  ok: "border-teal/35 bg-tint-mint text-teal-ink",
+  danger: "border-danger/35 bg-tint-peach text-danger",
 };
 
 export function Badge({
@@ -29,7 +29,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-[var(--radius)] border bg-surface-2 px-1.5 py-px text-[11px] leading-4 ${TONE_CLASS[tone]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${TONE_CLASS[tone]}`}
     >
       {children}
     </span>

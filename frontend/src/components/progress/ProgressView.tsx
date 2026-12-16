@@ -34,7 +34,7 @@ function StageNode({
 }) {
   if (state === "done") {
     return (
-      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ok/60 bg-ok/15 text-ok">
+      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-teal/50 bg-tint-mint text-teal-ink">
         <svg
           width="12"
           height="12"
@@ -45,7 +45,7 @@ function StageNode({
           <path
             d="M2.5 6.2 5 8.7 9.5 3.5"
             stroke="currentColor"
-            strokeWidth="1.6"
+            strokeWidth="1.75"
             strokeLinecap="round"
             strokeLinejoin="round"
             className="cutwise-check-draw"
@@ -60,16 +60,16 @@ function StageNode({
       <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
         <span
           aria-hidden="true"
-          className="cutwise-pulse-ring absolute inset-0 rounded-full bg-accent/35"
+          className="cutwise-pulse-ring absolute inset-0 rounded-full bg-coral/30"
         />
-        <span className="relative h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_0_3px_rgba(232,163,61,0.2)]" />
+        <span className="relative h-2.5 w-2.5 rounded-full bg-coral ring-4 ring-tint-peach" />
       </span>
     );
   }
 
   if (state === "failed") {
     return (
-      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-danger bg-danger/15 text-danger">
+      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-danger bg-tint-peach text-danger">
         <svg
           width="10"
           height="10"
@@ -90,7 +90,7 @@ function StageNode({
 
   return (
     <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
-      <span className="h-2 w-2 rounded-full border border-border bg-surface-2" />
+      <span className="h-2 w-2 rounded-full border border-[var(--border)] bg-surface-2" />
     </span>
   );
 }
@@ -102,7 +102,7 @@ function WorkspaceSkeleton() {
       className="flex flex-col gap-3 border-t border-[var(--hairline)] pt-6"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-medium text-text">
+        <span className="text-[13.5px] font-semibold text-text">
           Workspace layout preview
         </span>
         <span className="type-caption">
@@ -110,33 +110,33 @@ function WorkspaceSkeleton() {
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-1/40">
+      <div className="overflow-hidden rounded-[24px] border border-[var(--hairline)] bg-surface-1 shadow-warm">
         <div className="grid grid-cols-1 divide-y divide-[var(--hairline)] lg:grid-cols-[24fr_52fr_24fr] lg:divide-x lg:divide-y-0">
           <div className="flex flex-col gap-3 p-4">
-            <div className="cutwise-shimmer aspect-video w-full rounded-[var(--radius)] bg-surface-2" />
+            <div className="cutwise-shimmer aspect-video w-full rounded-[12px] bg-surface-2" />
             <div className="flex gap-2">
-              <div className="cutwise-shimmer h-7 w-14 rounded-[var(--radius)] bg-surface-2" />
-              <div className="cutwise-shimmer h-7 w-10 rounded-[var(--radius)] bg-surface-2" />
-              <div className="cutwise-shimmer h-7 w-10 rounded-[var(--radius)] bg-surface-2" />
+              <div className="cutwise-shimmer h-7 w-14 rounded-full bg-surface-2" />
+              <div className="cutwise-shimmer h-7 w-10 rounded-full bg-surface-2" />
+              <div className="cutwise-shimmer h-7 w-10 rounded-full bg-surface-2" />
             </div>
-            <div className="cutwise-shimmer h-3 w-3/4 rounded-[var(--radius)] bg-surface-2" />
+            <div className="cutwise-shimmer h-3 w-3/4 rounded-full bg-surface-2" />
           </div>
 
-          <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 p-6">
+          <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 bg-tint-sky/25 p-6">
             <div className="cutwise-shimmer h-28 w-36 rounded-full bg-surface-2" />
-            <div className="cutwise-shimmer h-3 w-44 rounded-[var(--radius)] bg-surface-2" />
+            <div className="cutwise-shimmer h-3 w-44 rounded-full bg-surface-2" />
           </div>
 
           <div className="flex flex-col gap-3 p-4">
-            <div className="cutwise-shimmer h-5 w-20 rounded-[var(--radius)] bg-surface-2" />
-            <div className="cutwise-shimmer aspect-video w-full rounded-[var(--radius)] bg-surface-2" />
-            <div className="cutwise-shimmer h-3 w-full rounded-[var(--radius)] bg-surface-2" />
-            <div className="cutwise-shimmer h-3 w-2/3 rounded-[var(--radius)] bg-surface-2" />
+            <div className="cutwise-shimmer h-5 w-20 rounded-full bg-surface-2" />
+            <div className="cutwise-shimmer aspect-video w-full rounded-[12px] bg-surface-2" />
+            <div className="cutwise-shimmer h-3 w-full rounded-full bg-surface-2" />
+            <div className="cutwise-shimmer h-3 w-2/3 rounded-full bg-surface-2" />
           </div>
         </div>
 
-        <div className="border-t border-[var(--hairline)] p-3">
-          <div className="cutwise-shimmer h-8 w-full rounded-[var(--radius)] bg-surface-2" />
+        <div className="border-t border-[var(--hairline)] bg-surface-2/40 p-3">
+          <div className="cutwise-shimmer h-8 w-full rounded-[12px] bg-surface-2" />
         </div>
       </div>
     </section>
@@ -148,7 +148,7 @@ export function ProgressView() {
 
   if (!analysis) {
     return (
-      <div className="mx-auto max-w-3xl py-8 text-[13px] text-text-muted">
+      <div className="mx-auto max-w-3xl py-8 text-[14px] text-text-secondary">
         Loading job <span className="type-mono text-text">{jobId}</span>…
       </div>
     );
@@ -172,26 +172,26 @@ export function ProgressView() {
         @keyframes cutwisePulseRing {
           0% {
             transform: scale(0.8);
-            opacity: 0.7;
+            opacity: 0.75;
           }
           70% {
-            transform: scale(1.35);
+            transform: scale(1.4);
             opacity: 0;
           }
           100% {
-            transform: scale(1.35);
+            transform: scale(1.4);
             opacity: 0;
           }
         }
         @keyframes cutwiseShimmer {
           0% {
-            opacity: 0.45;
+            opacity: 0.48;
           }
           50% {
-            opacity: 0.85;
+            opacity: 0.88;
           }
           100% {
-            opacity: 0.45;
+            opacity: 0.48;
           }
         }
         .cutwise-check-draw {
@@ -216,10 +216,17 @@ export function ProgressView() {
 
       <header className="flex flex-col gap-2 border-b border-[var(--hairline)] pb-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="type-display text-text">Analysis progress</h1>
-          <span className="type-mono text-text-muted">{analysis.job_id}</span>
+          <h1 className="type-display text-text">
+            Analysis{" "}
+            <span className="font-script text-[44px] font-bold text-coral">
+              progress
+            </span>
+          </h1>
+          <span className="type-mono rounded-full bg-surface-2 px-3 py-0.5 text-text-secondary">
+            {analysis.job_id}
+          </span>
         </div>
-        <p className="max-w-2xl type-body text-text-muted">
+        <p className="max-w-2xl type-body text-text-secondary">
           Real stage status from the backend. TRIBE v2 inference is a separate
           Colab import, so completed with neural unavailable is a normal end
           state.
@@ -229,7 +236,7 @@ export function ProgressView() {
       {isFailed && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-[var(--radius)] border border-danger/60 bg-danger/10 p-4"
+          className="flex flex-col gap-3 rounded-[24px] border border-danger/40 bg-tint-peach p-5"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-[14px] font-semibold text-danger">
@@ -237,7 +244,7 @@ export function ProgressView() {
             </span>
             <Link
               href="/"
-              className="ui-press rounded-[var(--radius)] border border-border bg-surface-2 px-3 py-1.5 text-[12px] text-text hover:border-text-muted"
+              className="ui-press rounded-full border border-[var(--border)] bg-surface-1 px-3.5 py-1.5 text-[12px] font-medium text-text hover:border-text/40"
             >
               Back to home
             </Link>
@@ -247,7 +254,7 @@ export function ProgressView() {
               {analysis.stage_errors.map((err, idx) => (
                 <li
                   key={`${err.stage}-${idx}`}
-                  className="rounded-[var(--radius)] bg-surface-1 px-3 py-2 font-mono text-[12px] text-danger"
+                  className="rounded-[12px] bg-surface-1 px-3 py-2 font-mono text-[12px] text-danger"
                 >
                   <span className="font-semibold">{err.stage}:</span>{" "}
                   {err.error}
@@ -262,7 +269,7 @@ export function ProgressView() {
 
       <ol
         aria-label="Processing pipeline stages"
-        className="flex flex-col"
+        className="flex flex-col rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm"
       >
         {CONTRACT_STAGES.map((stage, idx) => {
           const isCurrent = !isFailed && stage === currentStatus;
@@ -277,7 +284,7 @@ export function ProgressView() {
                 <span
                   aria-hidden="true"
                   className={`absolute top-6 bottom-0 left-[11px] w-px ${
-                    isDone ? "bg-ok/50" : "bg-[var(--hairline)]"
+                    isDone ? "bg-teal/55" : "bg-[var(--hairline)]"
                   }`}
                 />
               ) : null}
@@ -285,8 +292,8 @@ export function ProgressView() {
               <StageNode state={nodeState} />
 
               <div
-                className={`flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[var(--radius)] px-3 py-1 transition-colors duration-200 motion-reduce:transition-none ${
-                  isCurrent ? "bg-surface-1" : ""
+                className={`flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[12px] px-3 py-1.5 transition-colors duration-200 motion-reduce:transition-none ${
+                  isCurrent ? "bg-tint-peach/65" : ""
                 }`}
               >
                 <div className="flex flex-col gap-0.5">
@@ -307,7 +314,7 @@ export function ProgressView() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3">
-                  <span className="type-mono text-[11px] text-text-muted">
+                  <span className="type-mono text-[11px] text-text-secondary">
                     {stage}
                   </span>
                 </div>
@@ -319,7 +326,7 @@ export function ProgressView() {
         {isFailed ? (
           <li className="relative flex gap-4 pt-1">
             <StageNode state="failed" />
-            <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[var(--radius)] bg-danger/10 px-3 py-1">
+            <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4 rounded-[12px] bg-tint-peach px-3 py-1.5">
               <span className="text-[14px] font-semibold text-danger">
                 {STAGE_LABELS.failed}
               </span>
@@ -331,12 +338,12 @@ export function ProgressView() {
 
       {!isFailed && analysis.stage_errors.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-[var(--hairline)] pt-4">
-          <h2 className="text-[13px] font-medium text-text">Stage notices</h2>
+          <h2 className="text-[13px] font-semibold text-text">Stage notices</h2>
           <ul className="flex flex-col gap-1.5">
             {analysis.stage_errors.map((err, idx) => (
               <li
                 key={`${err.stage}-${idx}`}
-                className="rounded-[var(--radius)] bg-surface-1 px-3 py-2 font-mono text-[12px] text-danger"
+                className="rounded-[12px] bg-tint-peach px-3 py-2 font-mono text-[12px] text-danger"
               >
                 <span className="font-semibold">{err.stage}:</span> {err.error}
               </li>

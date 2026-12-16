@@ -39,16 +39,16 @@ export class ErrorBoundary extends Component<
     return (
       <div
         role="alert"
-        className="flex flex-col justify-center gap-2.5 rounded-[var(--radius)] border border-danger/50 bg-surface-1 p-4 text-[12px]"
+        className="flex flex-col justify-center gap-2.5 rounded-[24px] border border-danger/40 bg-tint-peach p-4 text-[13px]"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] tracking-[0.08em] text-danger uppercase">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-danger uppercase">
             {this.props.label} error
           </span>
           <button
             type="button"
             onClick={this.handleReset}
-            className="ui-press rounded-[var(--radius)] border border-border bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-text hover:border-text-muted"
+            className="ui-press rounded-full border border-[var(--border)] bg-surface-1 px-3 py-1 text-[12px] font-medium text-text hover:border-text/40"
           >
             Retry
           </button>
@@ -57,7 +57,9 @@ export class ErrorBoundary extends Component<
           {error.message || "Unexpected render failure."}
         </p>
         {this.props.fallbackNote ? (
-          <p className="text-[12px] text-text-muted">{this.props.fallbackNote}</p>
+          <p className="text-[12px] text-text-secondary">
+            {this.props.fallbackNote}
+          </p>
         ) : null}
       </div>
     );

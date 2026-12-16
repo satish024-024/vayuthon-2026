@@ -1,0 +1,700 @@
+{
+  "video": {
+    "duration_s": 52.208,
+    "fps": 24.0,
+    "width": 854,
+    "height": 480,
+    "has_audio": true,
+    "is_demo_precomputed": true
+  },
+  "timing": {
+    "canonical_timeline": "video_seconds",
+    "hemodynamic_offset_s": 5.0,
+    "offset_applied_by": "none-verified",
+    "timestep_count": 53,
+    "timestep_range_s": [
+      0.0,
+      53.0
+    ]
+  },
+  "shots": [
+    {
+      "id": "shot_001",
+      "index": 1,
+      "start_s": 0.0,
+      "end_s": 5.042,
+      "duration_s": 5.042,
+      "production_label": "cg_3d",
+      "label_confidence": 0.676,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_002",
+      "index": 2,
+      "start_s": 5.042,
+      "end_s": 8.667,
+      "duration_s": 3.625,
+      "production_label": "cg_3d",
+      "label_confidence": 0.658,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_003",
+      "index": 3,
+      "start_s": 8.667,
+      "end_s": 12.042,
+      "duration_s": 3.375,
+      "production_label": "code_render",
+      "label_confidence": 0.925,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_004",
+      "index": 4,
+      "start_s": 12.042,
+      "end_s": 13.917,
+      "duration_s": 1.875,
+      "production_label": "ai_video",
+      "label_confidence": 0.56,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_005",
+      "index": 5,
+      "start_s": 13.917,
+      "end_s": 16.5,
+      "duration_s": 2.583,
+      "production_label": "ai_video",
+      "label_confidence": 0.7,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_006",
+      "index": 6,
+      "start_s": 16.5,
+      "end_s": 17.042,
+      "duration_s": 0.542,
+      "production_label": "cg_3d",
+      "label_confidence": 0.587,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_007",
+      "index": 7,
+      "start_s": 17.042,
+      "end_s": 17.5,
+      "duration_s": 0.458,
+      "production_label": "cg_3d",
+      "label_confidence": 0.587,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_008",
+      "index": 8,
+      "start_s": 17.5,
+      "end_s": 18.5,
+      "duration_s": 1.0,
+      "production_label": "code_render",
+      "label_confidence": 0.917,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_009",
+      "index": 9,
+      "start_s": 18.5,
+      "end_s": 21.083,
+      "duration_s": 2.583,
+      "production_label": "still_motion",
+      "label_confidence": 0.846,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_010",
+      "index": 10,
+      "start_s": 21.083,
+      "end_s": 22.208,
+      "duration_s": 1.125,
+      "production_label": "cg_3d",
+      "label_confidence": 0.622,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_011",
+      "index": 11,
+      "start_s": 22.208,
+      "end_s": 23.792,
+      "duration_s": 1.584,
+      "production_label": "cg_3d",
+      "label_confidence": 0.455,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_012",
+      "index": 12,
+      "start_s": 23.792,
+      "end_s": 25.875,
+      "duration_s": 2.083,
+      "production_label": "cg_3d",
+      "label_confidence": 0.514,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_013",
+      "index": 13,
+      "start_s": 25.875,
+      "end_s": 27.417,
+      "duration_s": 1.542,
+      "production_label": "cg_3d",
+      "label_confidence": 0.556,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_014",
+      "index": 14,
+      "start_s": 27.417,
+      "end_s": 28.417,
+      "duration_s": 1.0,
+      "production_label": "ai_video",
+      "label_confidence": 0.609,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_015",
+      "index": 15,
+      "start_s": 28.417,
+      "end_s": 32.25,
+      "duration_s": 3.833,
+      "production_label": "ai_video",
+      "label_confidence": 0.451,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_016",
+      "index": 16,
+      "start_s": 32.25,
+      "end_s": 32.667,
+      "duration_s": 0.417,
+      "production_label": "cg_3d",
+      "label_confidence": 0.667,
+      "source": "rea-video",
+      "has_keyframe": true
+    },
+    {
+      "id": "shot_017",
+      "index": 17,
+      "start_s": 32.667,
+      "end_s": 52.208,
+      "duration_s": 19.541,
+      "production_label": "code_render",
+      "label_confidence": 0.845,
+      "source": "rea-video",
+      "has_keyframe": true
+    }
+  ],
+  "neural": {
+    "status": "completed",
+    "model": "facebook/tribev2",
+    "mesh": "fsaverage5",
+    "vertices": 20484,
+    "signal_method": "Per-timestep descriptive statistics over all 20484 fsaverage5 vertices of the raw TRIBE v2 predicted fMRI response: mean, mean absolute value, 90th percentile of absolute value, standard deviation. No ROI/atlas mapping. Not attention/emotion/engagement.",
+    "signal_series": [
+      {
+        "index": 0,
+        "start_s": 0.0,
+        "end_s": 1.0,
+        "mean_response": -0.03133,
+        "mean_abs_response": 0.16577,
+        "p90_abs_response": 0.35058,
+        "vertex_std": 0.21082
+      },
+      {
+        "index": 1,
+        "start_s": 1.0,
+        "end_s": 2.0,
+        "mean_response": -0.01129,
+        "mean_abs_response": 0.13601,
+        "p90_abs_response": 0.29123,
+        "vertex_std": 0.17519
+      },
+      {
+        "index": 2,
+        "start_s": 2.0,
+        "end_s": 3.0,
+        "mean_response": -0.02004,
+        "mean_abs_response": 0.13208,
+        "p90_abs_response": 0.28635,
+        "vertex_std": 0.17144
+      },
+      {
+        "index": 3,
+        "start_s": 3.0,
+        "end_s": 4.0,
+        "mean_response": -0.02602,
+        "mean_abs_response": 0.13389,
+        "p90_abs_response": 0.28932,
+        "vertex_std": 0.17557
+      },
+      {
+        "index": 4,
+        "start_s": 4.0,
+        "end_s": 5.0,
+        "mean_response": -0.02205,
+        "mean_abs_response": 0.13537,
+        "p90_abs_response": 0.28945,
+        "vertex_std": 0.17905
+      },
+      {
+        "index": 5,
+        "start_s": 5.0,
+        "end_s": 6.0,
+        "mean_response": -0.01733,
+        "mean_abs_response": 0.13393,
+        "p90_abs_response": 0.28349,
+        "vertex_std": 0.17782
+      },
+      {
+        "index": 6,
+        "start_s": 6.0,
+        "end_s": 7.0,
+        "mean_response": 0.00887,
+        "mean_abs_response": 0.12648,
+        "p90_abs_response": 0.2735,
+        "vertex_std": 0.17172
+      },
+      {
+        "index": 7,
+        "start_s": 7.0,
+        "end_s": 8.0,
+        "mean_response": 0.0334,
+        "mean_abs_response": 0.12798,
+        "p90_abs_response": 0.27331,
+        "vertex_std": 0.17274
+      },
+      {
+        "index": 8,
+        "start_s": 8.0,
+        "end_s": 9.0,
+        "mean_response": 0.05292,
+        "mean_abs_response": 0.11633,
+        "p90_abs_response": 0.25536,
+        "vertex_std": 0.14807
+      },
+      {
+        "index": 9,
+        "start_s": 9.0,
+        "end_s": 10.0,
+        "mean_response": 0.08468,
+        "mean_abs_response": 0.12574,
+        "p90_abs_response": 0.27663,
+        "vertex_std": 0.14258
+      },
+      {
+        "index": 10,
+        "start_s": 10.0,
+        "end_s": 11.0,
+        "mean_response": 0.0994,
+        "mean_abs_response": 0.13717,
+        "p90_abs_response": 0.30311,
+        "vertex_std": 0.15483
+      },
+      {
+        "index": 11,
+        "start_s": 11.0,
+        "end_s": 12.0,
+        "mean_response": 0.1076,
+        "mean_abs_response": 0.14354,
+        "p90_abs_response": 0.30621,
+        "vertex_std": 0.16308
+      },
+      {
+        "index": 12,
+        "start_s": 12.0,
+        "end_s": 13.0,
+        "mean_response": 0.13772,
+        "mean_abs_response": 0.17234,
+        "p90_abs_response": 0.36176,
+        "vertex_std": 0.18234
+      },
+      {
+        "index": 13,
+        "start_s": 13.0,
+        "end_s": 14.0,
+        "mean_response": 0.133,
+        "mean_abs_response": 0.15678,
+        "p90_abs_response": 0.33417,
+        "vertex_std": 0.15623
+      },
+      {
+        "index": 14,
+        "start_s": 14.0,
+        "end_s": 15.0,
+        "mean_response": 0.13297,
+        "mean_abs_response": 0.15678,
+        "p90_abs_response": 0.34719,
+        "vertex_std": 0.16223
+      },
+      {
+        "index": 15,
+        "start_s": 15.0,
+        "end_s": 16.0,
+        "mean_response": 0.13227,
+        "mean_abs_response": 0.15261,
+        "p90_abs_response": 0.33188,
+        "vertex_std": 0.15351
+      },
+      {
+        "index": 16,
+        "start_s": 16.0,
+        "end_s": 17.0,
+        "mean_response": 0.14184,
+        "mean_abs_response": 0.15818,
+        "p90_abs_response": 0.34252,
+        "vertex_std": 0.15342
+      },
+      {
+        "index": 17,
+        "start_s": 17.0,
+        "end_s": 18.0,
+        "mean_response": 0.15063,
+        "mean_abs_response": 0.167,
+        "p90_abs_response": 0.37382,
+        "vertex_std": 0.16379
+      },
+      {
+        "index": 18,
+        "start_s": 18.0,
+        "end_s": 19.0,
+        "mean_response": 0.14585,
+        "mean_abs_response": 0.16275,
+        "p90_abs_response": 0.36866,
+        "vertex_std": 0.16247
+      },
+      {
+        "index": 19,
+        "start_s": 19.0,
+        "end_s": 20.0,
+        "mean_response": 0.15227,
+        "mean_abs_response": 0.16788,
+        "p90_abs_response": 0.37471,
+        "vertex_std": 0.16717
+      },
+      {
+        "index": 20,
+        "start_s": 20.0,
+        "end_s": 21.0,
+        "mean_response": 0.16986,
+        "mean_abs_response": 0.18185,
+        "p90_abs_response": 0.39728,
+        "vertex_std": 0.16773
+      },
+      {
+        "index": 21,
+        "start_s": 21.0,
+        "end_s": 22.0,
+        "mean_response": 0.15992,
+        "mean_abs_response": 0.17411,
+        "p90_abs_response": 0.38109,
+        "vertex_std": 0.16786
+      },
+      {
+        "index": 22,
+        "start_s": 22.0,
+        "end_s": 23.0,
+        "mean_response": 0.15717,
+        "mean_abs_response": 0.17368,
+        "p90_abs_response": 0.39157,
+        "vertex_std": 0.17578
+      },
+      {
+        "index": 23,
+        "start_s": 23.0,
+        "end_s": 24.0,
+        "mean_response": 0.15234,
+        "mean_abs_response": 0.17389,
+        "p90_abs_response": 0.40162,
+        "vertex_std": 0.18986
+      },
+      {
+        "index": 24,
+        "start_s": 24.0,
+        "end_s": 25.0,
+        "mean_response": 0.15755,
+        "mean_abs_response": 0.18153,
+        "p90_abs_response": 0.42252,
+        "vertex_std": 0.19631
+      },
+      {
+        "index": 25,
+        "start_s": 25.0,
+        "end_s": 26.0,
+        "mean_response": 0.16664,
+        "mean_abs_response": 0.19391,
+        "p90_abs_response": 0.46056,
+        "vertex_std": 0.21584
+      },
+      {
+        "index": 26,
+        "start_s": 26.0,
+        "end_s": 27.0,
+        "mean_response": 0.17901,
+        "mean_abs_response": 0.20581,
+        "p90_abs_response": 0.48747,
+        "vertex_std": 0.22472
+      },
+      {
+        "index": 27,
+        "start_s": 27.0,
+        "end_s": 28.0,
+        "mean_response": 0.1857,
+        "mean_abs_response": 0.21265,
+        "p90_abs_response": 0.50434,
+        "vertex_std": 0.22852
+      },
+      {
+        "index": 28,
+        "start_s": 28.0,
+        "end_s": 29.0,
+        "mean_response": 0.19348,
+        "mean_abs_response": 0.21748,
+        "p90_abs_response": 0.52287,
+        "vertex_std": 0.23184
+      },
+      {
+        "index": 29,
+        "start_s": 29.0,
+        "end_s": 30.0,
+        "mean_response": 0.19339,
+        "mean_abs_response": 0.21288,
+        "p90_abs_response": 0.50954,
+        "vertex_std": 0.22122
+      },
+      {
+        "index": 30,
+        "start_s": 30.0,
+        "end_s": 31.0,
+        "mean_response": 0.19176,
+        "mean_abs_response": 0.21585,
+        "p90_abs_response": 0.54401,
+        "vertex_std": 0.23872
+      },
+      {
+        "index": 31,
+        "start_s": 31.0,
+        "end_s": 32.0,
+        "mean_response": 0.16055,
+        "mean_abs_response": 0.19228,
+        "p90_abs_response": 0.47081,
+        "vertex_std": 0.22148
+      },
+      {
+        "index": 32,
+        "start_s": 32.0,
+        "end_s": 33.0,
+        "mean_response": 0.14964,
+        "mean_abs_response": 0.18351,
+        "p90_abs_response": 0.42912,
+        "vertex_std": 0.20685
+      },
+      {
+        "index": 33,
+        "start_s": 33.0,
+        "end_s": 34.0,
+        "mean_response": 0.12769,
+        "mean_abs_response": 0.16981,
+        "p90_abs_response": 0.38813,
+        "vertex_std": 0.19719
+      },
+      {
+        "index": 34,
+        "start_s": 34.0,
+        "end_s": 35.0,
+        "mean_response": 0.09372,
+        "mean_abs_response": 0.13469,
+        "p90_abs_response": 0.29963,
+        "vertex_std": 0.16142
+      },
+      {
+        "index": 35,
+        "start_s": 35.0,
+        "end_s": 36.0,
+        "mean_response": 0.08228,
+        "mean_abs_response": 0.11888,
+        "p90_abs_response": 0.25448,
+        "vertex_std": 0.138
+      },
+      {
+        "index": 36,
+        "start_s": 36.0,
+        "end_s": 37.0,
+        "mean_response": 0.07833,
+        "mean_abs_response": 0.1151,
+        "p90_abs_response": 0.23692,
+        "vertex_std": 0.12728
+      },
+      {
+        "index": 37,
+        "start_s": 37.0,
+        "end_s": 38.0,
+        "mean_response": 0.06754,
+        "mean_abs_response": 0.10548,
+        "p90_abs_response": 0.20876,
+        "vertex_std": 0.11284
+      },
+      {
+        "index": 38,
+        "start_s": 38.0,
+        "end_s": 39.0,
+        "mean_response": 0.06852,
+        "mean_abs_response": 0.10891,
+        "p90_abs_response": 0.20633,
+        "vertex_std": 0.1133
+      },
+      {
+        "index": 39,
+        "start_s": 39.0,
+        "end_s": 40.0,
+        "mean_response": 0.06388,
+        "mean_abs_response": 0.10656,
+        "p90_abs_response": 0.20348,
+        "vertex_std": 0.11372
+      },
+      {
+        "index": 40,
+        "start_s": 40.0,
+        "end_s": 41.0,
+        "mean_response": 0.06208,
+        "mean_abs_response": 0.12127,
+        "p90_abs_response": 0.2409,
+        "vertex_std": 0.14175
+      },
+      {
+        "index": 41,
+        "start_s": 41.0,
+        "end_s": 42.0,
+        "mean_response": 0.05488,
+        "mean_abs_response": 0.13503,
+        "p90_abs_response": 0.2754,
+        "vertex_std": 0.16821
+      },
+      {
+        "index": 42,
+        "start_s": 42.0,
+        "end_s": 43.0,
+        "mean_response": 0.04004,
+        "mean_abs_response": 0.1439,
+        "p90_abs_response": 0.30019,
+        "vertex_std": 0.18962
+      },
+      {
+        "index": 43,
+        "start_s": 43.0,
+        "end_s": 44.0,
+        "mean_response": 0.01856,
+        "mean_abs_response": 0.14955,
+        "p90_abs_response": 0.31814,
+        "vertex_std": 0.20794
+      },
+      {
+        "index": 44,
+        "start_s": 44.0,
+        "end_s": 45.0,
+        "mean_response": 8e-05,
+        "mean_abs_response": 0.152,
+        "p90_abs_response": 0.32057,
+        "vertex_std": 0.21539
+      },
+      {
+        "index": 45,
+        "start_s": 45.0,
+        "end_s": 46.0,
+        "mean_response": -0.00275,
+        "mean_abs_response": 0.16211,
+        "p90_abs_response": 0.34153,
+        "vertex_std": 0.22579
+      },
+      {
+        "index": 46,
+        "start_s": 46.0,
+        "end_s": 47.0,
+        "mean_response": -0.01591,
+        "mean_abs_response": 0.16634,
+        "p90_abs_response": 0.34369,
+        "vertex_std": 0.22663
+      },
+      {
+        "index": 47,
+        "start_s": 47.0,
+        "end_s": 48.0,
+        "mean_response": -0.02361,
+        "mean_abs_response": 0.17885,
+        "p90_abs_response": 0.37363,
+        "vertex_std": 0.241
+      },
+      {
+        "index": 48,
+        "start_s": 48.0,
+        "end_s": 49.0,
+        "mean_response": -0.02235,
+        "mean_abs_response": 0.20069,
+        "p90_abs_response": 0.42489,
+        "vertex_std": 0.26853
+      },
+      {
+        "index": 49,
+        "start_s": 49.0,
+        "end_s": 50.0,
+        "mean_response": -0.01863,
+        "mean_abs_response": 0.21222,
+        "p90_abs_response": 0.45047,
+        "vertex_std": 0.28391
+      },
+      {
+        "index": 50,
+        "start_s": 50.0,
+        "end_s": 51.0,
+        "mean_response": -0.02475,
+        "mean_abs_response": 0.22037,
+        "p90_abs_response": 0.46674,
+        "vertex_std": 0.29755
+      },
+      {
+        "index": 51,
+        "start_s": 51.0,
+        "end_s": 52.0,
+        "mean_response": -0.03947,
+        "mean_abs_response": 0.22547,
+        "p90_abs_response": 0.47669,
+        "vertex_std": 0.30886
+      },
+      {
+        "index": 52,
+        "start_s": 52.0,
+        "end_s": 53.0,
+        "mean_response": -0.00302,
+        "mean_abs_response": 0.24684,
+        "p90_abs_response": 0.54653,
+        "vertex_std": 0.34162
+      }
+    ]
+  },
+  "limitations": [
+    "Predicted fMRI response from TRIBE v2 (facebook/tribev2, CC BY-NC 4.0); not a live brain scan and not a measure of emotion, attention, boredom or virality.",
+    "Signal summary values are descriptive statistics of the predicted response.",
+    "Production labels are rea-video's tools-only classification, cited as such."
+  ]
+}

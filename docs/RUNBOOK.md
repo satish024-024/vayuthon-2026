@@ -28,10 +28,18 @@ cd ~/workspace/vayuthon-2026
 # python3 -m venv backend/.venv
 # backend/.venv/bin/pip install -r backend/requirements.txt
 
-# Export Gemini key in shell env only (do NOT write to .env in git):
-export GEMINI_API_KEY="your-gemini-api-key"
+# Optional for live Experiment generation (leave unset to run cached demo / inspection safely):
+# export GEMINI_API_KEY="your-gemini-api-key"
 
 backend/.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+**Fallback if port `8000` is busy**: run backend on `8001` and point the frontend to it before building/starting:
+```bash
+# Terminal 1:
+backend/.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8001
+# Terminal 2:
+export NEXT_PUBLIC_API_BASE="http://127.0.0.1:8001"
 ```
 
 Verify health in another shell:
@@ -105,15 +113,21 @@ p.write_text(json.dumps(data, indent=1))
 print("Marked is_demo_precomputed=True for", "${JOB_ID}")
 PY
 
-# 5. (Recommended before stage) Pre-generate and cache recommendations while internet is working
-# Requires GEMINI_API_KEY in the backend shell environment:
-curl -sf -X POST "http://127.0.0.1:8000/jobs/${JOB_ID}/recommendations/generate" | head -c 400
-echo
+# 5. Optional before stage: generate real recommendations from analysis facts while GEMINI_API_KEY is exported
+# (The sample job intentionally ships with empty recommendations so zero synthetic/seeded copy exists;
+#  if GEMINI_API_KEY is unset, the UI shows the honest no_key notice without failing.)
+# curl -sf -X POST "http://127.0.0.1:8000/jobs/${JOB_ID}/recommendations/generate" | head -c 400
 ```
 
-Then run the E2E verification script:
+**Cached-sample zero-cloud path (needs neither Colab nor `GEMINI_API_KEY`)**:
+Once `2460868dbe21` is present in `data/jobs/`, simply start Terminal 1 (`uvicorn`) + Terminal 2 (`npm run start`) with no cloud tokens, open `http://127.0.0.1:3000`, and click **Open sample workspace** (`2460868dbe21`) to explore all 17 `rea-video` shots, 53 TRIBE v2 cortical timesteps (`fsaverage5`), timeline, and report offline.
+
+Then run the pre-flight verification suite:
 ```bash
+cd ~/workspace/vayuthon-2026
+backend/.venv/bin/python -m pytest tests/
 backend/.venv/bin/python scripts/e2e_check.py
+cd frontend && npm run lint && npm test && npm run check:copy && npm run build
 ```
 All 7 checks (`health`, `jobs list`, `demo job analysis`, `shots keyframe`, `neural signal`, `neural vertices headers`, `recommendations states`) must print `PASS`.
 

@@ -1,94 +1,244 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { RecommendationCard } from "@/components/shared/RecommendationCard";
+import { generateRecommendations } from "@/lib/api";
 import { COPY } from "@/lib/copy";
-import { fmtTime } from "@/lib/timeline";
 import { useJob } from "@/lib/job-context";
+import type { Recommendation } from "@/lib/types";
+import { ExperimentCard } from "./ExperimentCard";
+import {
+  GenerateExperimentsButton,
+  type GeneratePhase,
+} from "./GenerateExperimentsButton";
+
+type GeneratorOutcome =
+  | { kind: "none" }
+  | { kind: "no_key"; message: string }
+  | { kind: "failed"; message: string; validationErrors?: string[] };
 
 export function ExperimentsView() {
-  const { jobId, analysis, recommendations } = useJob();
+  const { jobId, analysis, recommendations, reload } = useJob();
+  const [phase, setPhase] = useState<GeneratePhase>("idle");
+  const [generatedCount, setGeneratedCount] = useState(0);
+  const [localRecs, setLocalRecs] = useState<{
+    jobId: string;
+    items: Recommendation[];
+  } | null>(null);
+  const [outcome, setOutcome] = useState<GeneratorOutcome>({ kind: "none" });
+  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (doneTimerRef.current) clearTimeout(doneTimerRef.current);
+    };
+  }, []);
+
+  const activeRecommendations = useMemo(() => {
+    if (localRecs && localRecs.jobId === jobId) {
+      return localRecs.items;
+    }
+    return recommendations;
+  }, [jobId, localRecs, recommendations]);
 
   const sorted = useMemo(
-    () => [...recommendations].sort((a, b) => a.start_time - b.start_time),
-    [recommendations]
+    () => [...activeRecommendations].sort((a, b) => a.start_time - b.start_time),
+    [activeRecommendations]
   );
 
-  const recommendationErrors = (analysis?.stage_errors ?? []).filter(
+  const stageRecommendationErrors = (analysis?.stage_errors ?? []).filter(
     (e) => /recommend/i.test(e.stage) || /recommend/i.test(e.error)
+  );
+
+  // Derive persisted no_key / failed banner if user hasn't triggered a fresh click yet
+  const persistedBanner = useMemo<GeneratorOutcome>(() => {
+    if (outcome.kind !== "none") return outcome;
+    const genErr = stageRecommendationErrors.find(
+      (e) => e.stage === "generating_recommendations"
+    );
+    if (!genErr) return { kind: "none" };
+    if (genErr.error.startsWith("no_key:")) {
+      return {
+        kind: "no_key",
+        message: genErr.error.replace(/^no_key:\s*/, ""),
+      };
+    }
+    return {
+      kind: "failed",
+      message: genErr.error.replace(/^failed:\s*/, ""),
+    };
+  }, [outcome, stageRecommendationErrors]);
+
+  const otherRecommendationErrors = stageRecommendationErrors.filter(
+    (e) => e.stage !== "generating_recommendations"
   );
 
   const base = `/jobs/${encodeURIComponent(jobId)}`;
   const status = analysis?.status ?? "unknown";
+  const canGenerate = status === "completed";
+
+  async function handleGenerate() {
+    if (!canGenerate || phase === "generating") return;
+    if (doneTimerRef.current) {
+      clearTimeout(doneTimerRef.current);
+      doneTimerRef.current = null;
+    }
+    setPhase("generating");
+    setOutcome({ kind: "none" });
+
+    try {
+      const res = await generateRecommendations(jobId);
+      if (res.status === "completed") {
+        setLocalRecs({ jobId, items: res.recommendations });
+        setGeneratedCount(res.recommendations.length);
+        setPhase("done");
+        reload();
+        doneTimerRef.current = setTimeout(() => {
+          setPhase("idle");
+        }, 2200);
+        return;
+      }
+
+      if (res.status === "no_key") {
+        setOutcome({
+          kind: "no_key",
+          message:
+            res.error ||
+            "GEMINI_API_KEY is not configured on the backend; no experiments were generated.",
+        });
+        setPhase("idle");
+        reload();
+        return;
+      }
+
+      setOutcome({
+        kind: "failed",
+        message: res.error || "Recommendation generation failed.",
+        validationErrors: res.validation_errors,
+      });
+      setPhase("idle");
+      reload();
+    } catch (err) {
+      setOutcome({
+        kind: "failed",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Network error while requesting recommendation generation.",
+      });
+      setPhase("idle");
+    }
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-2">
-      <header className="flex flex-col gap-2 border-b border-[var(--hairline)] pb-5">
-        <div className="flex items-baseline gap-3">
-          <h1 className="type-display text-text">Editing experiments</h1>
-          <span className="type-mono text-text-muted">
-            {sorted.length}{" "}
-            {sorted.length === 1 ? "experiment" : "experiments"}
-          </span>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline gap-3">
+            <h1 className="type-display text-text">Editing experiments</h1>
+            <span className="type-mono text-text-muted">
+              {sorted.length}{" "}
+              {sorted.length === 1 ? "experiment" : "experiments"}
+            </span>
+          </div>
+          <p className="max-w-2xl type-body text-text-muted">
+            {COPY.experimentLine}
+          </p>
         </div>
-        <p className="max-w-2xl type-body text-text-muted">
-          {COPY.experimentLine}
-        </p>
+
+        {canGenerate ? (
+          <GenerateExperimentsButton
+            phase={phase}
+            hasExisting={sorted.length > 0}
+            generatedCount={generatedCount}
+            onGenerate={() => {
+              void handleGenerate();
+            }}
+          />
+        ) : null}
       </header>
 
-      {sorted.length === 0 ? (
-        <div className="flex flex-col gap-3">
-          <EmptyState
-            reason={
-              status === "completed"
-                ? "No recommendations generated for this job"
-                : `Job status is ${status}. Recommendations are available once the job completes.`
-            }
-          />
-          {recommendationErrors.length > 0 ? (
-            <ul className="flex flex-col gap-1.5 text-[12px]">
-              {recommendationErrors.map((e, i) => (
-                <li
-                  key={`${e.stage}-${i}`}
-                  className="rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-3 py-2.5"
-                >
-                  <span className="font-mono text-[11px] text-danger">
-                    {e.stage}
-                  </span>
-                  <p className="mt-0.5 text-text">{e.error}</p>
-                </li>
+      {persistedBanner.kind === "no_key" ? (
+        <div
+          role="status"
+          className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-border bg-surface-1 px-4 py-3.5 text-[13px]"
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] tracking-[0.08em] text-[#f5a623] uppercase">
+              Gemini API key unavailable (no_key)
+            </span>
+          </div>
+          <p className="text-text">{persistedBanner.message}</p>
+          <p className="text-[12px] text-text-muted">
+            No experiments were fabricated. Set{" "}
+            <code className="font-mono text-text">GEMINI_API_KEY</code> in the
+            backend environment and click{" "}
+            <span className="text-text">Generate experiments</span> to query{" "}
+            <code className="font-mono text-text">gemini-2.5-flash</code> using
+            this job&apos;s shots, signal summary, and timing.
+          </p>
+        </div>
+      ) : null}
+
+      {persistedBanner.kind === "failed" ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-4 py-3.5 text-[13px]"
+        >
+          <span className="font-mono text-[11px] tracking-[0.08em] text-danger uppercase">
+            Generation failed
+          </span>
+          <p className="text-text">{persistedBanner.message}</p>
+          {persistedBanner.validationErrors &&
+          persistedBanner.validationErrors.length > 0 ? (
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4 font-mono text-[11px] text-text-muted">
+              {persistedBanner.validationErrors.map((err, i) => (
+                <li key={i}>{err}</li>
               ))}
             </ul>
           ) : null}
+          <p className="text-[12px] text-text-muted">
+            No invalid recommendations were stored. The rest of the workspace
+            remains available.
+          </p>
         </div>
+      ) : null}
+
+      {otherRecommendationErrors.length > 0 ? (
+        <ul className="flex flex-col gap-1.5 text-[12px]">
+          {otherRecommendationErrors.map((e, i) => (
+            <li
+              key={`${e.stage}-${i}`}
+              className="rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-3 py-2.5"
+            >
+              <span className="font-mono text-[11px] text-danger">
+                {e.stage}
+              </span>
+              <p className="mt-0.5 text-text">{e.error}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {sorted.length === 0 ? (
+        <EmptyState
+          reason={
+            !canGenerate
+              ? `Job status is ${status}. Experiments can be generated once the job completes.`
+              : persistedBanner.kind !== "none"
+                ? "No experiments saved for this job."
+                : "No recommendations generated for this job yet. Use Generate experiments above to run gemini-2.5-flash on this job's shots and signal summary."
+          }
+        />
       ) : (
         <ol className="divide-y divide-[var(--hairline)] border-b border-[var(--hairline)]">
           {sorted.map((rec, i) => (
-            <li
+            <ExperimentCard
               key={`${rec.start_time}-${rec.end_time}-${i}`}
-              className="grid grid-cols-1 gap-4 py-6 first:pt-2 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8"
-            >
-              <div className="flex flex-col items-start gap-2.5">
-                <span className="type-mono text-text-muted">
-                  Experiment {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="font-mono text-[18px] font-semibold tracking-tight tabular-nums text-text">
-                  {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}
-                </span>
-                <Link
-                  href={`${base}?t=${rec.start_time}`}
-                  className="ui-press inline-flex items-center rounded-[var(--radius)] border border-border bg-surface-2 px-3 py-1.5 text-[12px] font-medium text-text hover:border-accent hover:text-accent"
-                >
-                  Open at {fmtTime(rec.start_time)}
-                </Link>
-              </div>
-
-              <div className="max-w-2xl">
-                <RecommendationCard rec={rec} index={i} />
-              </div>
-            </li>
+              rec={rec}
+              index={i}
+              workspaceBase={base}
+            />
           ))}
         </ol>
       )}

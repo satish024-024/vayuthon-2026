@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { SegmentedPill } from "./SegmentedPill";
 import { videoUrl } from "../../lib/api";
 import { COPY } from "../../lib/copy";
 import { useJob } from "../../lib/job-context";
@@ -38,7 +39,7 @@ function afterClick(action: () => void) {
 }
 
 const CONTROL_CLASS =
-  "ui-press h-8 min-w-8 rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-2 px-2.5 font-mono text-[12px] tabular-nums text-text hover:border-border disabled:text-text-muted";
+  "h-8 min-w-8 rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-2 px-2.5 font-mono text-[12px] tabular-nums text-text transition-[transform,background-color,border-color,color] duration-[220ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:border-border active:scale-[0.97] disabled:text-text-muted motion-reduce:transform-none motion-reduce:transition-none";
 
 export function VideoPanel() {
   const { jobId, analysis } = useJob();
@@ -179,26 +180,20 @@ export function VideoPanel() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="mr-1 text-[12px] text-text-muted">Rate</span>
-            {RATES.map((r) => {
-              const selected = rate === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={selected}
-                  className={`${CONTROL_CLASS} ${
-                    selected
-                      ? "border-accent/70 bg-accent-dim text-accent"
-                      : "text-text-muted hover:text-text"
-                  }`}
-                  onClick={afterClick(() => applyRate(r, videoRef.current))}
-                >
-                  {r}x
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] text-text-muted">Rate</span>
+            <SegmentedPill
+              ariaLabel="Playback rate"
+              size="sm"
+              mono
+              blurOnSelect
+              value={String(rate)}
+              onChange={(next) => applyRate(Number(next), videoRef.current)}
+              options={RATES.map((r) => ({
+                value: String(r),
+                label: `${r}x`,
+              }))}
+            />
           </div>
 
           <button

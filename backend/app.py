@@ -167,6 +167,14 @@ async def save_recommendations(job_id: str, payload: dict):
     return {"job_id": job_id, "stored": len(recs)}
 
 
+@app.post("/jobs/{job_id}/recommendations/generate")
+def generate_recommendations_endpoint(job_id: str):
+    _analysis_or_404(job_id)
+    result = core.generate_recommendations(job_id)
+    http_status = result.pop("http_status", 200)
+    return JSONResponse(status_code=http_status, content=result)
+
+
 @app.get("/jobs/{job_id}/recommendations")
 def get_recommendations(job_id: str):
     _analysis_or_404(job_id)

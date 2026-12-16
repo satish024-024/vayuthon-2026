@@ -7,6 +7,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { SegmentedPill } from "./SegmentedPill";
 import { COPY } from "../../lib/copy";
 import { useJob } from "../../lib/job-context";
 import { seekTo, usePlayhead } from "../../lib/playback";
@@ -19,11 +20,15 @@ import type {
   Timestep,
 } from "../../lib/types";
 
-const METRIC_OPTIONS: { key: SignalMetricKey; label: string }[] = [
-  { key: "mean_abs_response", label: "mean_abs_response" },
-  { key: "mean_response", label: "mean_response" },
-  { key: "p90_abs_response", label: "p90_abs_response" },
-  { key: "vertex_std", label: "vertex_std" },
+const METRIC_OPTIONS: {
+  key: SignalMetricKey;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { key: "mean_abs_response", label: "mean_abs_response", shortLabel: "mean_abs" },
+  { key: "mean_response", label: "mean_response", shortLabel: "mean" },
+  { key: "p90_abs_response", label: "p90_abs_response", shortLabel: "p90_abs" },
+  { key: "vertex_std", label: "vertex_std", shortLabel: "std" },
 ];
 
 const SVG_W = 960;
@@ -293,21 +298,23 @@ export function Timeline() {
           <PlayheadReadout duration={duration} />
         </div>
 
-        <label className="flex items-center gap-2 text-[11px] text-text-muted">
+        <div className="flex items-center gap-2 text-[11px] text-text-muted">
           <span className="hidden sm:inline">Series</span>
-          <select
-            value={metric}
-            onChange={(e) => setMetric(e.target.value as SignalMetricKey)}
+          <SegmentedPill
+            ariaLabel="Series"
+            size="sm"
+            mono
             disabled={!hasSignal}
-            className="ui-press rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-text focus:border-accent focus:outline-none disabled:opacity-50"
-          >
-            {METRIC_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            value={metric}
+            onChange={setMetric}
+            options={METRIC_OPTIONS.map((opt) => ({
+              value: opt.key,
+              label: opt.shortLabel,
+              title: opt.label,
+              ariaLabel: opt.label,
+            }))}
+          />
+        </div>
       </div>
 
       <div className="w-full overflow-x-auto">

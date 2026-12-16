@@ -15,6 +15,7 @@ import threading
 import uuid
 from pathlib import Path
 
+import httpx
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +27,10 @@ ALLOWED_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 MAX_SIZE_BYTES = int(os.environ.get("CUTWISE_MAX_SIZE_MB", "200")) * 1024 * 1024
 MAX_DURATION_S = float(os.environ.get("CUTWISE_MAX_DURATION_S", "300"))
 VERTICES = 20484
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_API_URL = (
+    f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+)
 
 LIMITATIONS = [
     "Predicted fMRI response from TRIBE v2 (facebook/tribev2, CC BY-NC 4.0); "
@@ -455,6 +460,335 @@ def validate_recommendations(recs, analysis: dict) -> list[str]:
             if phrase in blob:
                 errors.append(f"rec[{i}] banned claim phrase: '{phrase}'")
     return errors
+
+
+RECOMMENDATION_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "recommendations": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "start_time": {"type": "NUMBER"},
+                    "end_time": {"type": "NUMBER"},
+                    "observation": {"type": "STRING"},
+                    "visual_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "shot_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "neural_signal_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "possible_interpretation": {"type": "STRING"},
+                    "suggested_edit": {"type": "STRING"},
+                    "confidence": {"type": "STRING", "enum": ["low", "moderate", "high"]},
+                    "limitations": {"type": "ARRAY", "items": {"type": "STRING"}},
+                },
+                "required": REC_FIELDS,
+            },
+        }
+    },
+    "required": ["recommendations"],
+}
+
+
+def load_recommendations(job_id: str) -> list[dict]:
+    path = job_dir(job_id) / "recommendations.json"
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text())
+        return data if isinstance(data, list) else []
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def _set_recommendation_stage_error(job_id: str, error_msg: str | None) -> dict:
+    with _lock:
+        path = job_dir(job_id) / "analysis.json"
+        analysis = json.loads(path.read_text())
+        errors = [
+            e for e in analysis.get("stage_errors", [])
+            if e.get("stage") != "generating_recommendations"
+        ]
+        if error_msg is not None:
+            errors.append({"stage": "generating_recommendations", "error": error_msg})
+        analysis["stage_errors"] = errors
+        _write_json(path, analysis)
+        return analysis
+
+
+def build_recommendation_facts(analysis: dict, signal_summary: dict | None) -> dict:
+    """Extract only verified analysis facts (shots, signal summary, timing) for the LLM."""
+    video = analysis.get("video", {})
+    neural = analysis.get("neural", {})
+    timesteps = neural.get("timesteps") or []
+    shots_fact = [
+        {
+            "id": s["id"],
+            "index": s["index"],
+            "start_s": round(float(s["start_s"]), 3),
+            "end_s": round(float(s["end_s"]), 3),
+            "duration_s": round(float(s["end_s"]) - float(s["start_s"]), 3),
+            "production_label": s.get("production_label"),
+            "label_confidence": s.get("label_confidence"),
+            "source": s.get("source"),
+            "has_keyframe": bool(s.get("keyframe")),
+        }
+        for s in analysis.get("shots", [])
+    ]
+
+    series_fact = []
+    if neural.get("status") == "completed" and isinstance(signal_summary, dict):
+        for pt in signal_summary.get("series") or []:
+            series_fact.append(
+                {
+                    "index": int(pt["index"]),
+                    "start_s": round(float(pt["start_s"]), 3),
+                    "end_s": round(float(pt["end_s"]), 3),
+                    "mean_response": round(float(pt["mean_response"]), 5),
+                    "mean_abs_response": round(float(pt["mean_abs_response"]), 5),
+                    "p90_abs_response": round(float(pt["p90_abs_response"]), 5),
+                    "vertex_std": round(float(pt["vertex_std"]), 5),
+                }
+            )
+
+    return {
+        "video": {
+            "duration_s": round(float(video.get("duration_s", 0.0)), 3),
+            "fps": video.get("fps", 0.0),
+            "width": video.get("width", 0),
+            "height": video.get("height", 0),
+            "has_audio": bool(video.get("has_audio", False)),
+            "is_demo_precomputed": bool(video.get("is_demo_precomputed", False)),
+        },
+        "timing": {
+            "canonical_timeline": "video_seconds",
+            "hemodynamic_offset_s": neural.get("hemodynamic_offset_s", 5.0),
+            "offset_applied_by": neural.get("offset_applied_by", "none-verified"),
+            "timestep_count": len(timesteps),
+            "timestep_range_s": (
+                [round(float(timesteps[0]["start_s"]), 3), round(float(timesteps[-1]["end_s"]), 3)]
+                if timesteps
+                else None
+            ),
+        },
+        "shots": shots_fact,
+        "neural": {
+            "status": neural.get("status", "unavailable"),
+            "model": neural.get("model"),
+            "mesh": neural.get("mesh"),
+            "vertices": neural.get("vertices"),
+            "signal_method": (
+                signal_summary.get("method")
+                if isinstance(signal_summary, dict) and series_fact
+                else None
+            ),
+            "signal_series": series_fact,
+        },
+        "limitations": list(analysis.get("limitations", [])),
+    }
+
+
+def build_recommendation_prompts(facts: dict) -> tuple[str, str]:
+    """Return (system_instruction, user_prompt) with CUTWISE scientific honesty rules."""
+    system_instruction = (
+        "You are a scientific video-editing diagnostic assistant for CUTWISE.\n"
+        "You receive ONLY structured JSON analysis facts: video metadata, shot boundaries/labels, "
+        "timing metadata, and optional TRIBE v2 predicted fMRI response summary statistics over "
+        "20,484 fsaverage5 cortical vertices. You do NOT observe raw video frames or audio.\n\n"
+        "NON-NEGOTIABLE SCIENTIFIC ACCURACY & HONESTY RULES:\n"
+        "1. Describe TRIBE v2 outputs strictly as 'predicted fMRI response' or 'predicted neural response' "
+        "for an average subject on the fsaverage5 surface. NEVER describe them as a live brain scan, "
+        "an individual viewer's brain activity, or mind-reading.\n"
+        "2. NEVER claim or imply emotion detection, attention score, boredom, engagement, retention "
+        "guarantees, or virality. A signal rise or fall does NOT prove viewer attention, emotion, "
+        "boredom, or retention.\n"
+        "3. Separate observed facts from hypotheses:\n"
+        "   - visual_evidence: cite ONLY factual shot metadata/keyframe presence from the JSON "
+        "(or [] if none). NEVER invent unseen visual objects, faces, text, or camera motion.\n"
+        "   - shot_evidence: cite exact shot IDs (e.g. 'shot_003'), start_s/end_s timestamps, and "
+        "production_label/source from the provided shots list.\n"
+        "   - neural_signal_evidence: cite exact 0-based 'timestep N' indices, time ranges, and "
+        "descriptive metric values from neural.signal_series. If neural.status != 'completed' or "
+        "signal_series is empty, neural_signal_evidence MUST be [] and you MUST NOT reference any timestep.\n"
+        "   - possible_interpretation: state a cautious hypothesis only, never a proven viewer response.\n"
+        "   - suggested_edit: propose one concrete editing experiment for [start_time, end_time] and "
+        "explicitly state that it requires viewer testing.\n"
+        "4. Strict contract constraints:\n"
+        "   - Return between 1 and 4 focused recommendations (never more than 5).\n"
+        "   - Every start_time and end_time must satisfy 0 <= start_time < end_time <= video.duration_s.\n"
+        "   - Every shot_XXX ID mentioned in evidence MUST exist in facts.shots.\n"
+        "   - Every 'timestep N' mentioned in evidence MUST exist in neural.signal_series (0 <= N < timing.timestep_count).\n"
+        "   - confidence must be 'low', 'moderate', or 'high' (use 'low' or 'moderate' when neural data is "
+        "unavailable or timing.offset_applied_by is 'none-verified').\n"
+        "   - limitations must be a non-empty list noting what cannot be concluded (including hemodynamic "
+        "offset uncertainty if unverified and that viewer testing is required).\n"
+        "   - NEVER use the phrases: 'emotion detected', 'attention score', 'boredom', 'viral', 'retention guarantee'."
+    )
+    user_prompt = (
+        "Generate evidence-grounded editing experiment recommendations using ONLY these CUTWISE "
+        "analysis facts:\n"
+        + json.dumps(facts, indent=2)
+    )
+    return system_instruction, user_prompt
+
+
+def call_gemini_recommendations(facts: dict, api_key: str) -> list[dict]:
+    """Call Gemini 2.5 Flash structured JSON endpoint. Never logs or leaks api_key."""
+    system_instruction, user_prompt = build_recommendation_prompts(facts)
+    payload = {
+        "systemInstruction": {"parts": [{"text": system_instruction}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+            "responseSchema": RECOMMENDATION_RESPONSE_SCHEMA,
+            "thinkingConfig": {"thinkingBudget": 0},
+        },
+    }
+    try:
+        resp = httpx.post(
+            GEMINI_API_URL,
+            headers={
+                "x-goog-api-key": api_key,
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=45.0,
+        )
+    except httpx.HTTPError as exc:
+        raise RuntimeError(f"Gemini request failed: {type(exc).__name__}") from exc
+
+    if resp.status_code >= 400:
+        detail = ""
+        try:
+            err_json = resp.json()
+            msg = err_json.get("error", {}).get("message")
+            if isinstance(msg, str):
+                detail = f": {msg[:200]}"
+        except Exception:
+            pass
+        raise RuntimeError(f"Gemini API returned HTTP {resp.status_code}{detail}")
+
+    data = resp.json()
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise RuntimeError("Gemini API returned no candidates")
+    parts = candidates[0].get("content", {}).get("parts") or []
+    text_parts = [
+        p.get("text", "")
+        for p in parts
+        if isinstance(p, dict) and isinstance(p.get("text"), str) and not p.get("thought")
+    ]
+    raw_text = "".join(text_parts).strip()
+    if not raw_text:
+        raise RuntimeError("Gemini API returned empty content")
+    if raw_text.startswith("```"):
+        raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.DOTALL).strip()
+
+    parsed = json.loads(raw_text)
+    if isinstance(parsed, dict) and isinstance(parsed.get("recommendations"), list):
+        return parsed["recommendations"]
+    if isinstance(parsed, list):
+        return parsed
+    raise RuntimeError("Gemini output did not contain a recommendations list")
+
+
+def generate_recommendations(job_id: str) -> dict:
+    """Generate and validate recommendations for a completed job via Gemini 2.5 Flash."""
+    analysis = load_analysis(job_id)
+    if analysis is None:
+        raise KeyError(job_id)
+
+    existing = load_recommendations(job_id)
+    duration = float(analysis.get("video", {}).get("duration_s") or 0.0)
+    if analysis.get("status") != "completed" or duration <= 0:
+        return {
+            "job_id": job_id,
+            "status": "failed",
+            "http_status": 409,
+            "error": "Analysis must be completed with valid video duration before generating recommendations.",
+            "recommendations": existing,
+        }
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        _set_recommendation_stage_error(
+            job_id, "no_key: GEMINI_API_KEY is not configured on the backend."
+        )
+        return {
+            "job_id": job_id,
+            "status": "no_key",
+            "http_status": 503,
+            "error": "GEMINI_API_KEY is not configured on the backend; no recommendations were generated.",
+            "recommendations": existing,
+        }
+
+    sig_path = job_dir(job_id) / "signal_summary.json"
+    signal_summary = None
+    if analysis.get("neural", {}).get("status") == "completed" and sig_path.exists():
+        try:
+            signal_summary = json.loads(sig_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            signal_summary = None
+
+    facts = build_recommendation_facts(analysis, signal_summary)
+    try:
+        recs = call_gemini_recommendations(facts, api_key)
+    except Exception as exc:
+        msg = str(exc)
+        _set_recommendation_stage_error(job_id, f"failed: {msg}")
+        return {
+            "job_id": job_id,
+            "status": "failed",
+            "http_status": 502,
+            "error": msg,
+            "recommendations": existing,
+        }
+
+    errors = validate_recommendations(recs, analysis)
+    if isinstance(recs, list):
+        if len(recs) == 0:
+            errors.append("model returned zero recommendations")
+        for i, rec in enumerate(recs):
+            if isinstance(rec, dict):
+                for text_field in ("observation", "possible_interpretation", "suggested_edit"):
+                    if not isinstance(rec.get(text_field), str) or not rec[text_field].strip():
+                        errors.append(f"rec[{i}] {text_field} must be a non-empty string")
+                if not isinstance(rec.get("limitations"), list) or len(rec["limitations"]) == 0:
+                    errors.append(f"rec[{i}] limitations must be a non-empty list")
+
+    if errors:
+        summary_err = "; ".join(errors[:3])
+        _set_recommendation_stage_error(
+            job_id, f"failed: validation rejected model output ({summary_err})"
+        )
+        return {
+            "job_id": job_id,
+            "status": "failed",
+            "http_status": 502,
+            "error": f"Generated recommendations failed contract validation: {summary_err}",
+            "validation_errors": errors,
+            "recommendations": existing,
+        }
+
+    _write_json(job_dir(job_id) / "recommendations.json", recs)
+    with _lock:
+        path = job_dir(job_id) / "analysis.json"
+        latest = json.loads(path.read_text())
+        latest["recommendations_file"] = "recommendations.json"
+        latest["stage_errors"] = [
+            e for e in latest.get("stage_errors", [])
+            if e.get("stage") != "generating_recommendations"
+        ]
+        _write_json(path, latest)
+
+    return {
+        "job_id": job_id,
+        "status": "completed",
+        "http_status": 200,
+        "model": GEMINI_MODEL,
+        "stored": len(recs),
+        "recommendations": recs,
+    }
 
 
 # ---------------------------------------------------------------- read helpers for API

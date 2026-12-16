@@ -17,6 +17,7 @@ import {
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { SegmentedPill } from "@/components/workspace/SegmentedPill";
 import { VertexStrip } from "@/components/workspace/VertexStrip";
 import {
   COLOR_LUT_RGB,
@@ -895,30 +896,17 @@ export function BrainViewer() {
           <p className="type-caption mt-0.5">{COPY.brainAlwaysOnLabel}</p>
         </div>
 
-        <div
-          className="inline-flex items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-1 p-0.5"
-          role="group"
-          aria-label="View presets"
-        >
-          {(Object.keys(VIEW_LABELS) as BrainViewPreset[]).map((preset) => {
-            const active = viewPreset === preset;
-            return (
-              <button
-                key={preset}
-                type="button"
-                aria-pressed={active}
-                onClick={() => selectPreset(preset)}
-                className={`ui-press rounded-full px-3 py-1 text-[12px] font-medium ${
-                  active
-                    ? "bg-text text-bg"
-                    : "text-text-muted hover:text-text"
-                }`}
-              >
-                {VIEW_LABELS[preset]}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedPill
+          ariaLabel="View presets"
+          value={viewPreset}
+          onChange={selectPreset}
+          options={(Object.keys(VIEW_LABELS) as BrainViewPreset[]).map(
+            (preset) => ({
+              value: preset,
+              label: VIEW_LABELS[preset],
+            })
+          )}
+        />
       </div>
 
       {/* Tier C: neural unavailable/failed or vertices unavailable/mismatch */}

@@ -95,6 +95,64 @@ export async function getRecommendations(
   return body.recommendations;
 }
 
+export interface GenerateRecommendationsResult {
+  job_id: string;
+  status: "completed" | "no_key" | "failed";
+  model?: string;
+  stored?: number;
+  error?: string;
+  validation_errors?: string[];
+  recommendations: Recommendation[];
+}
+
+export async function generateRecommendations(
+  jobId: string
+): Promise<GenerateRecommendationsResult> {
+  const res = await fetch(
+    `${API_BASE}/jobs/${encodeURIComponent(jobId)}/recommendations/generate`,
+    { method: "POST" }
+  );
+
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    // non-JSON fallback
+  }
+
+  if (
+    body &&
+    typeof body === "object" &&
+    "status" in body &&
+    ((body as { status: unknown }).status === "completed" ||
+      (body as { status: unknown }).status === "no_key" ||
+      (body as { status: unknown }).status === "failed")
+  ) {
+    const typed = body as GenerateRecommendationsResult;
+    return {
+      ...typed,
+      recommendations: Array.isArray(typed.recommendations)
+        ? typed.recommendations
+        : [],
+    };
+  }
+
+  if (!res.ok) {
+    const detail =
+      body &&
+      typeof body === "object" &&
+      typeof (body as { detail?: unknown }).detail === "string"
+        ? (body as { detail: string }).detail
+        : res.statusText || `HTTP ${res.status}`;
+    throw new ApiError(res.status, detail);
+  }
+
+  throw new ApiError(
+    res.status,
+    "Unexpected response from recommendations generator."
+  );
+}
+
 export interface VerticesResponse {
   data: Float32Array;
   timesteps: number;

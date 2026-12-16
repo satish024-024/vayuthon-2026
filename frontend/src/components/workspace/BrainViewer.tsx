@@ -1,104 +1,41 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-} from "react";
-import {
-  Canvas,
-  useFrame,
-  useThree,
-  type ThreeEvent,
-} from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
-import * as THREE from "three";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/shared/EmptyState";
+import type { HoverVertexInfo } from "@/components/workspace/BrainCanvas";
 import { SegmentedPill } from "@/components/workspace/SegmentedPill";
 import { VertexStrip } from "@/components/workspace/VertexStrip";
 import {
+  VIEW_LABELS,
+  detectWebGLSupport,
+  formatScaleValue,
+  type BrainViewPreset,
+} from "@/lib/brain-geometry";
+import {
   COLOR_LUT_RGB,
   LUT_SIZE,
-  VERTEX_COUNT,
-  computeScale,
-  fillColors,
-  fillInterpolatedColors,
-  srgbToLinear,
+  getCachedScale,
   type ColorScale,
 } from "@/lib/colormap";
 import { COPY } from "@/lib/copy";
 import { useJob, useVertices } from "@/lib/job-context";
-import {
-  MeshLoadError,
-  loadCorticalMesh,
-  type CorticalMesh,
-} from "@/lib/mesh";
+import { MeshLoadError, loadCorticalMesh, type CorticalMesh } from "@/lib/mesh";
 import { getTime, subscribe, usePlayhead } from "@/lib/playback";
 import { fmtTime, timestepAt, type TimestepMatch } from "@/lib/timeline";
 import type { Timestep } from "@/lib/types";
 
-export type BrainViewPreset = "left" | "right" | "top" | "front" | "open";
-
-const VIEW_LABELS: Record<BrainViewPreset, string> = {
-  left: "Left",
-  right: "Right",
-  top: "Top",
-  front: "Front",
-  open: "Open",
-};
-
-const VIEW_POSITIONS: Record<BrainViewPreset, [number, number, number]> = {
-  left: [-275, 0, 0],
-  right: [275, 0, 0],
-  top: [0, 275, 0.1],
-  front: [0, 0, -275],
-  open: [0, 270, -254],
-};
-
-const SNAPSHOT_VIEW_POSITIONS: Record<BrainViewPreset, [number, number, number]> = {
-  left: [-335, 0, 0],
-  right: [335, 0, 0],
-  top: [0, 335, 0.1],
-  front: [0, 0, -335],
-  open: [0, 295, -280],
-};
-
-const MESH_ROTATION: [number, number, number] = [-Math.PI / 2, 0, 0];
-const OPEN_HEMI_OFFSET = 52;
-const PRESET_TWEEN_MS = 320;
-const AUTO_ORBIT_SPEED = 0.65;
-
-const scaleCache = new WeakMap<Float32Array, ColorScale>();
-
-function getCachedScale(data: Float32Array): ColorScale {
-  const existing = scaleCache.get(data);
-  if (existing) return existing;
-  const computed = computeScale(data);
-  scaleCache.set(data, computed);
-  return computed;
-}
-
-function detectWebGLSupport(): boolean {
-  if (typeof window === "undefined") return true;
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl2") ??
-      canvas.getContext("webgl") ??
-      canvas.getContext("experimental-webgl");
-    if (!gl) return false;
-    const ext = (gl as WebGLRenderingContext).getExtension(
-      "WEBGL_lose_context"
-    );
-    ext?.loseContext();
-    return true;
-  } catch {
-    return false;
+const BrainCanvas = dynamic(
+  () => import("@/components/workspace/BrainCanvas"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center text-[13px] text-text-secondary">
+        Preparing cortical renderer…
+      </div>
+    ),
   }
-}
+);
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -113,538 +50,6 @@ function usePrefersReducedMotion(): boolean {
   }, []);
 
   return reduced;
-}
-
-function formatScaleValue(value: number): string {
-  if (!Number.isFinite(value)) return "0";
-  if (value === 0) return "0";
-  const abs = Math.abs(value);
-  if (abs >= 100) return value.toFixed(0);
-  if (abs >= 10) return value.toFixed(1);
-  if (abs >= 1) return value.toFixed(2);
-  return value.toFixed(3);
-}
-
-function normalizeViewPreset(view?: string): BrainViewPreset {
-  const lower = view?.toLowerCase();
-  if (
-    lower === "left" ||
-    lower === "right" ||
-    lower === "top" ||
-    lower === "front" ||
-    lower === "open"
-  ) {
-    return lower;
-  }
-  return "left";
-}
-
-interface InterpolationWindow {
-  indexA: number;
-  indexB: number;
-  alpha: number;
-}
-
-/**
- * Computes adjacent timestep indices and linear fraction between bin midpoints
- * so bin centers render exact model predictions and transitions interpolate smoothly.
- */
-function interpolationAt(
-  timesteps: readonly Timestep[],
-  t: number,
-  reducedMotion: boolean
-): InterpolationWindow {
-  if (timesteps.length === 0) {
-    return { indexA: -1, indexB: -1, alpha: 0 };
-  }
-  if (reducedMotion || timesteps.length === 1 || !Number.isFinite(t)) {
-    const idx = timestepAt(timesteps, t).index;
-    return { indexA: idx, indexB: idx, alpha: 0 };
-  }
-
-  const firstMid = (timesteps[0].start_s + timesteps[0].end_s) / 2;
-  if (t <= firstMid) {
-    return { indexA: 0, indexB: 0, alpha: 0 };
-  }
-
-  const lastIdx = timesteps.length - 1;
-  const lastMid = (timesteps[lastIdx].start_s + timesteps[lastIdx].end_s) / 2;
-  if (t >= lastMid) {
-    return { indexA: lastIdx, indexB: lastIdx, alpha: 0 };
-  }
-
-  for (let i = 0; i < lastIdx; i++) {
-    const midA = (timesteps[i].start_s + timesteps[i].end_s) / 2;
-    const midB = (timesteps[i + 1].start_s + timesteps[i + 1].end_s) / 2;
-    if (t >= midA && t <= midB) {
-      const span = midB - midA;
-      const alpha = span > 0 ? (t - midA) / span : 0;
-      return { indexA: i, indexB: i + 1, alpha };
-    }
-  }
-
-  const fallback = timestepAt(timesteps, t).index;
-  return { indexA: fallback, indexB: fallback, alpha: 0 };
-}
-
-interface HoverVertexInfo {
-  vertexIndex: number;
-  hemisphere: "LH" | "RH";
-  value: number;
-}
-
-interface CorticalSurfaceProps {
-  mesh: CorticalMesh;
-  data: Float32Array;
-  timesteps: readonly Timestep[];
-  discreteTimestepIndex: number;
-  scale: ColorScale;
-  openHemispheres: boolean;
-  reducedMotion: boolean;
-  onNanCount: (count: number) => void;
-  onHoverChange: (info: HoverVertexInfo | null) => void;
-}
-
-function buildHemisphereGeometries(mesh: CorticalMesh) {
-  const lhCount = mesh.metadata.lh_count;
-  const rhCount = mesh.metadata.rh_count;
-  const halfFaces = Math.floor(mesh.metadata.faces / 2);
-  const faceSplit = halfFaces * 3;
-
-  const lhPositions = mesh.positions.subarray(0, lhCount * 3);
-  const rhPositions = mesh.positions.subarray(lhCount * 3);
-  const lhFaces = mesh.faces.subarray(0, faceSplit);
-
-  const rhFaces = new Uint16Array(mesh.faces.length - faceSplit);
-  for (let i = 0; i < rhFaces.length; i++) {
-    rhFaces[i] = mesh.faces[faceSplit + i] - lhCount;
-  }
-
-  const linearColors = new Float32Array(VERTEX_COUNT * 3);
-  const lhColorAttr = new THREE.BufferAttribute(
-    linearColors.subarray(0, lhCount * 3),
-    3
-  );
-  const rhColorAttr = new THREE.BufferAttribute(
-    linearColors.subarray(lhCount * 3, (lhCount + rhCount) * 3),
-    3
-  );
-
-  const lhGeometry = new THREE.BufferGeometry();
-  lhGeometry.setAttribute("position", new THREE.BufferAttribute(lhPositions, 3));
-  lhGeometry.setIndex(new THREE.BufferAttribute(lhFaces, 1));
-  lhGeometry.computeVertexNormals();
-  lhGeometry.setAttribute("color", lhColorAttr);
-
-  const rhGeometry = new THREE.BufferGeometry();
-  rhGeometry.setAttribute("position", new THREE.BufferAttribute(rhPositions, 3));
-  rhGeometry.setIndex(new THREE.BufferAttribute(rhFaces, 1));
-  rhGeometry.computeVertexNormals();
-  rhGeometry.setAttribute("color", rhColorAttr);
-
-  return {
-    lhCount,
-    lhPositions,
-    rhPositions,
-    lhGeometry,
-    rhGeometry,
-    lhColorAttr,
-    rhColorAttr,
-    linearColors,
-  };
-}
-
-function CorticalSurface({
-  mesh,
-  data,
-  timesteps,
-  discreteTimestepIndex,
-  scale,
-  openHemispheres,
-  reducedMotion,
-  onNanCount,
-  onHoverChange,
-}: CorticalSurfaceProps) {
-  const { invalidate } = useThree();
-  const lhMeshRef = useRef<THREE.Mesh>(null);
-  const rhMeshRef = useRef<THREE.Mesh>(null);
-  const srgbScratchRef = useRef<Float32Array>(
-    new Float32Array(VERTEX_COUNT * 3)
-  );
-  const localPointRef = useRef(new THREE.Vector3());
-  const lastAppliedRef = useRef<{ a: number; b: number; alpha: number }>({
-    a: -1,
-    b: -1,
-    alpha: -1,
-  });
-  const lastNanCountRef = useRef<number>(-1);
-  const lastHoverIdxRef = useRef<number | null>(null);
-  const hemiTweenRef = useRef<{
-    active: boolean;
-    startMs: number;
-    from: number;
-    to: number;
-    current: number;
-  }>({
-    active: false,
-    startMs: 0,
-    from: 0,
-    to: 0,
-    current: 0,
-  });
-
-  const {
-    lhCount,
-    lhPositions,
-    rhPositions,
-    lhGeometry,
-    rhGeometry,
-    lhColorAttr,
-    rhColorAttr,
-    linearColors,
-  } = useMemo(() => buildHemisphereGeometries(mesh), [mesh]);
-
-  useEffect(() => {
-    return () => {
-      lhGeometry.dispose();
-      rhGeometry.dispose();
-    };
-  }, [lhGeometry, rhGeometry]);
-
-  const applyHemisphereOffset = useCallback(
-    (offset: number) => {
-      hemiTweenRef.current.current = offset;
-      if (lhMeshRef.current) lhMeshRef.current.position.x = -offset;
-      if (rhMeshRef.current) rhMeshRef.current.position.x = offset;
-    },
-    []
-  );
-
-  useEffect(() => {
-    const target = openHemispheres ? OPEN_HEMI_OFFSET : 0;
-    const tw = hemiTweenRef.current;
-
-    if (reducedMotion) {
-      tw.active = false;
-      applyHemisphereOffset(target);
-      invalidate();
-      return;
-    }
-
-    if (Math.abs(tw.current - target) < 1e-3 && !tw.active) {
-      return;
-    }
-
-    tw.active = true;
-    tw.startMs = performance.now();
-    tw.from = tw.current;
-    tw.to = target;
-    invalidate();
-  }, [applyHemisphereOffset, invalidate, openHemispheres, reducedMotion]);
-
-  useFrame(() => {
-    const tw = hemiTweenRef.current;
-    if (!tw.active) return;
-
-    const elapsed = performance.now() - tw.startMs;
-    const u = Math.min(1, elapsed / PRESET_TWEEN_MS);
-    const ease = 1 - Math.pow(1 - u, 3);
-    const offset = tw.from + (tw.to - tw.from) * ease;
-    applyHemisphereOffset(offset);
-
-    if (u >= 1) {
-      tw.active = false;
-    }
-    invalidate();
-  });
-
-  const applyForTime = useCallback(
-    (t: number, force = false) => {
-      const win = interpolationAt(timesteps, t, reducedMotion);
-      if (win.indexA < 0) return;
-
-      const prev = lastAppliedRef.current;
-      if (
-        !force &&
-        prev.a === win.indexA &&
-        prev.b === win.indexB &&
-        Math.abs(prev.alpha - win.alpha) < 1e-4
-      ) {
-        return;
-      }
-
-      lastAppliedRef.current = {
-        a: win.indexA,
-        b: win.indexB,
-        alpha: win.alpha,
-      };
-
-      const stats = fillInterpolatedColors(
-        data,
-        win.indexA,
-        win.indexB,
-        win.alpha,
-        scale,
-        srgbScratchRef.current
-      );
-      srgbToLinear(srgbScratchRef.current, linearColors);
-      lhColorAttr.needsUpdate = true;
-      rhColorAttr.needsUpdate = true;
-      invalidate();
-
-      if (lastNanCountRef.current !== stats.nanCount) {
-        lastNanCountRef.current = stats.nanCount;
-        onNanCount(stats.nanCount);
-      }
-    },
-    [
-      data,
-      invalidate,
-      lhColorAttr,
-      linearColors,
-      onNanCount,
-      reducedMotion,
-      rhColorAttr,
-      scale,
-      timesteps,
-    ]
-  );
-
-  // Paint immediately when data/scale/timesteps/reducedMotion changes, and sync at 60fps via playback store
-  useEffect(() => {
-    applyForTime(getTime(), true);
-    return subscribe(() => {
-      applyForTime(getTime(), false);
-    });
-  }, [applyForTime]);
-
-  const handleHemiPointerMove = useCallback(
-    (
-      e: ThreeEvent<PointerEvent>,
-      meshObj: THREE.Mesh | null,
-      hemiPositions: Float32Array,
-      vertexOffset: number,
-      hemisphere: "LH" | "RH"
-    ) => {
-      if (!e.face || !meshObj || discreteTimestepIndex < 0) return;
-      e.stopPropagation();
-
-      const localPt = localPointRef.current.copy(e.point);
-      meshObj.worldToLocal(localPt);
-
-      const candidates = [e.face.a, e.face.b, e.face.c];
-      let bestVertex = candidates[0];
-      let bestDistSq = Infinity;
-
-      for (const vIdx of candidates) {
-        const base = vIdx * 3;
-        const dx = hemiPositions[base] - localPt.x;
-        const dy = hemiPositions[base + 1] - localPt.y;
-        const dz = hemiPositions[base + 2] - localPt.z;
-        const dSq = dx * dx + dy * dy + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          bestVertex = vIdx;
-        }
-      }
-
-      const globalVertex = bestVertex + vertexOffset;
-      if (lastHoverIdxRef.current === globalVertex) return;
-      lastHoverIdxRef.current = globalVertex;
-
-      const value = data[discreteTimestepIndex * VERTEX_COUNT + globalVertex];
-      onHoverChange({
-        vertexIndex: globalVertex,
-        hemisphere,
-        value,
-      });
-    },
-    [data, discreteTimestepIndex, onHoverChange]
-  );
-
-  const handlePointerOut = useCallback(() => {
-    if (lastHoverIdxRef.current !== null) {
-      lastHoverIdxRef.current = null;
-      onHoverChange(null);
-    }
-  }, [onHoverChange]);
-
-  return (
-    <group rotation={MESH_ROTATION}>
-      <mesh
-        ref={lhMeshRef}
-        geometry={lhGeometry}
-        onPointerMove={(e) =>
-          handleHemiPointerMove(e, lhMeshRef.current, lhPositions, 0, "LH")
-        }
-        onPointerOut={handlePointerOut}
-      >
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.65}
-          metalness={0.03}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh
-        ref={rhMeshRef}
-        geometry={rhGeometry}
-        onPointerMove={(e) =>
-          handleHemiPointerMove(
-            e,
-            rhMeshRef.current,
-            rhPositions,
-            lhCount,
-            "RH"
-          )
-        }
-        onPointerOut={handlePointerOut}
-      >
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.65}
-          metalness={0.03}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-interface CameraControllerProps {
-  preset: BrainViewPreset;
-  presetNonce: number;
-  reducedMotion: boolean;
-  autoOrbit: boolean;
-  onUserInteract: () => void;
-}
-
-function CameraController({
-  preset,
-  presetNonce,
-  reducedMotion,
-  autoOrbit,
-  onUserInteract,
-}: CameraControllerProps) {
-  const { camera, invalidate } = useThree();
-  const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const mountedRef = useRef(false);
-  const tweenRef = useRef<{
-    active: boolean;
-    startMs: number;
-    from: THREE.Vector3;
-    to: THREE.Vector3;
-  }>({
-    active: false,
-    startMs: 0,
-    from: new THREE.Vector3(),
-    to: new THREE.Vector3(),
-  });
-
-  const scratchDirA = useRef(new THREE.Vector3());
-  const scratchDirB = useRef(new THREE.Vector3());
-
-  useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    const handleStart = () => {
-      tweenRef.current.active = false;
-      onUserInteract();
-    };
-    controls.addEventListener("start", handleStart);
-    return () => {
-      controls.removeEventListener("start", handleStart);
-    };
-  }, [onUserInteract]);
-
-  useEffect(() => {
-    if (autoOrbit) {
-      invalidate();
-    }
-  }, [autoOrbit, invalidate]);
-
-  useEffect(() => {
-    const pos = VIEW_POSITIONS[preset];
-    const target = new THREE.Vector3(pos[0], pos[1], pos[2]);
-
-    if (!mountedRef.current || reducedMotion) {
-      mountedRef.current = true;
-      tweenRef.current.active = false;
-      camera.position.copy(target);
-      camera.up.set(0, 1, 0);
-      camera.lookAt(0, 0, 0);
-      if (controlsRef.current) {
-        controlsRef.current.target.set(0, 0, 0);
-        controlsRef.current.update();
-      }
-      invalidate();
-      return;
-    }
-
-    tweenRef.current = {
-      active: true,
-      startMs: performance.now(),
-      from: camera.position.clone(),
-      to: target,
-    };
-    invalidate();
-  }, [camera, invalidate, preset, presetNonce, reducedMotion]);
-
-  useFrame(() => {
-    const tw = tweenRef.current;
-    if (tw.active) {
-      const elapsed = performance.now() - tw.startMs;
-      const u = Math.min(1, elapsed / PRESET_TWEEN_MS);
-      const ease = 1 - Math.pow(1 - u, 3);
-
-      const fromLen = tw.from.length() || 1;
-      const toLen = tw.to.length() || 1;
-      const radius = fromLen + (toLen - fromLen) * ease;
-
-      const dir = scratchDirA.current
-        .copy(tw.from)
-        .normalize()
-        .lerp(scratchDirB.current.copy(tw.to).normalize(), ease);
-
-      if (dir.lengthSq() < 1e-6) {
-        dir.copy(tw.to).normalize();
-      } else {
-        dir.normalize();
-      }
-
-      camera.position.copy(dir.multiplyScalar(radius));
-      camera.up.set(0, 1, 0);
-      camera.lookAt(0, 0, 0);
-      if (controlsRef.current) {
-        controlsRef.current.target.set(0, 0, 0);
-        controlsRef.current.update();
-      }
-
-      if (u >= 1) {
-        tw.active = false;
-      }
-      invalidate();
-      return;
-    }
-
-    if (autoOrbit) {
-      invalidate();
-    }
-  });
-
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      makeDefault
-      enableDamping
-      dampingFactor={0.12}
-      autoRotate={autoOrbit}
-      autoRotateSpeed={AUTO_ORBIT_SPEED}
-      enablePan={false}
-      minDistance={150}
-      maxDistance={640}
-    />
-  );
 }
 
 function ColorBarCanvas() {
@@ -682,17 +87,10 @@ function ColorBarCanvas() {
       ref={canvasRef}
       width={LUT_SIZE}
       height={8}
-      className="block h-1.5 w-full rounded-full"
-      aria-label="Signed diverging colour scale from cool negative to porcelain neutral to hot-metal positive predicted fMRI response"
+      className="block h-2 w-full rounded-full ring-1 ring-[var(--hairline)]"
+      aria-label="Signed diverging colour scale from teal-blue negative to porcelain neutral to hot-metal positive predicted fMRI response"
     />
   );
-}
-
-interface CorticalLegendProps {
-  scale: ColorScale;
-  timestepMatch: TimestepMatch;
-  timesteps: readonly Timestep[];
-  nanCount: number;
 }
 
 function CorticalLegend({
@@ -700,7 +98,12 @@ function CorticalLegend({
   timestepMatch,
   timesteps,
   nanCount,
-}: CorticalLegendProps) {
+}: {
+  scale: ColorScale;
+  timestepMatch: TimestepMatch;
+  timesteps: readonly Timestep[];
+  nanCount: number;
+}) {
   const ts =
     timestepMatch.index >= 0 && timestepMatch.index < timesteps.length
       ? timesteps[timestepMatch.index]
@@ -709,57 +112,57 @@ function CorticalLegend({
   const limitStr = formatScaleValue(scale.limit);
 
   return (
-    <div className="flex flex-col gap-1 border-t border-[var(--hairline)] pt-2 text-[11px] text-text-muted">
+    <div className="flex flex-col gap-1.5 border-t border-[var(--hairline)] pt-2.5 text-[12px] text-text-secondary">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
-          <span className="text-[12px] text-text">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-sky px-2.5 py-0.5 text-[12px] font-medium text-text">
             {ts
               ? `t${ts.index} · [${fmtTime(ts.start_s)}, ${fmtTime(ts.end_s)})`
               : "timestep unavailable"}
           </span>
           {timestepMatch.clamped ? (
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-text">
+            <span className="rounded-full bg-tint-peach px-2 py-0.5 text-[11px] font-medium text-amber-ink">
               clamped ({timestepMatch.clamped})
             </span>
           ) : null}
         </div>
 
-        <div className="flex flex-col items-stretch gap-0.5">
+        <div className="flex flex-col items-stretch gap-1">
           <div className="relative flex items-center">
-            <div className="w-44 sm:w-52">
+            <div className="w-48 sm:w-56">
               <ColorBarCanvas />
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 bg-black/50"
+              className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-text/65"
             />
           </div>
-          <div className="flex items-center justify-between font-mono text-[10px] text-text-muted tabular-nums">
-            <span>−{limitStr}</span>
+          <div className="flex items-center justify-between font-mono text-[11px] text-text-secondary tabular-nums">
+            <span className="text-teal-ink">−{limitStr}</span>
             <span>0</span>
-            <span>+{limitStr}</span>
+            <span className="text-coral">+{limitStr}</span>
           </div>
         </div>
       </div>
 
-      <details className="group text-[11px] text-text-muted/80">
-        <summary className="cursor-pointer list-none select-none hover:text-text-muted">
-          <span className="font-mono tabular-nums">
+      <details className="group text-[12px] text-text-muted">
+        <summary className="cursor-pointer list-none select-none hover:text-text">
+          <span className="font-mono text-[11px] tabular-nums">
             Signed p98 (±{limitStr}) · TRIBE v2 units · 1 s interpolated
           </span>
-          <span className="ml-1.5 text-text-muted/60 underline decoration-dotted underline-offset-2 group-open:hidden">
+          <span className="ml-2 text-[11px] font-medium text-sky-ink underline decoration-dotted underline-offset-2 group-open:hidden">
             Notes
           </span>
-          <span className="ml-1.5 hidden text-text-muted/60 underline decoration-dotted underline-offset-2 group-open:inline">
+          <span className="ml-2 hidden text-[11px] font-medium text-sky-ink underline decoration-dotted underline-offset-2 group-open:inline">
             Hide notes
           </span>
         </summary>
-        <div className="mt-1 space-y-0.5 leading-snug text-text-muted/80">
+        <div className="mt-1.5 space-y-1 rounded-[12px] bg-surface-2/70 p-2.5 text-[12px] leading-snug text-text-secondary">
           <p>
             Interpolated between 1 s model timesteps (exact at bin centers) ·{" "}
             {COPY.unitText}
           </p>
-          <p className="font-mono tabular-nums">
+          <p className="font-mono text-[11px] tabular-nums">
             Scale: {scale.method}
             {nanCount > 0 ? ` · ${nanCount} non-finite → neutral` : ""}
           </p>
@@ -817,8 +220,10 @@ export function BrainViewer() {
     setWebglSupported(detectWebGLSupport());
   }, []);
 
+  // Load cortical mesh immediately when neural analysis is completed (in parallel with vertices)
+  const neuralCompleted = analysis?.neural.status === "completed";
   useEffect(() => {
-    if (verticesState.status !== "ready") return;
+    if (!neuralCompleted) return;
     let cancelled = false;
     setMeshState({ status: "loading" });
 
@@ -842,28 +247,16 @@ export function BrainViewer() {
     return () => {
       cancelled = true;
     };
-  }, [verticesState.status]);
+  }, [neuralCompleted]);
 
   const scale = useMemo(() => {
     if (verticesState.status !== "ready") return null;
     return getCachedScale(verticesState.data);
   }, [verticesState]);
 
-  const handleCanvasCreated = useCallback(
-    ({ gl }: { gl: THREE.WebGLRenderer }) => {
-      const domEl = gl.domElement;
-      if (gl.getContext().isContextLost()) {
-        setWebglLostReason(COPY.fallbackReasons.webglUnavailable);
-        return;
-      }
-      const onLost = (event: Event) => {
-        event.preventDefault();
-        setWebglLostReason(COPY.fallbackReasons.webglUnavailable);
-      };
-      domEl.addEventListener("webglcontextlost", onLost, false);
-    },
-    []
-  );
+  const handleContextLost = useCallback(() => {
+    setWebglLostReason(COPY.fallbackReasons.webglUnavailable);
+  }, []);
 
   const neuralStageErrors = useMemo(() => {
     if (!analysis) return [];
@@ -888,25 +281,41 @@ export function BrainViewer() {
   return (
     <section
       aria-label="Predicted cortical response viewer"
-      className="flex h-full flex-col justify-between gap-2 px-3 py-2.5 lg:px-5 lg:py-3"
+      className="flex h-full flex-col justify-between gap-2.5 px-3 py-3 lg:px-5 lg:py-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 max-w-xl">
-          <h1 className="type-title text-text">Predicted fMRI response</h1>
-          <p className="type-caption mt-0.5">{COPY.brainAlwaysOnLabel}</p>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h1 className="type-title text-text">
+              Predicted{" "}
+              <span className="font-script text-[24px] font-bold text-coral">
+                fMRI
+              </span>{" "}
+              response
+            </h1>
+            <span className="rounded-full bg-tint-lavender px-2 py-0.5 font-mono text-[11px] font-medium text-violet">
+              fsaverage5
+            </span>
+          </div>
+          <p className="mt-0.5 text-[12px] leading-snug text-text-secondary">
+            {COPY.brainAlwaysOnLabel}
+          </p>
         </div>
 
-        <SegmentedPill
-          ariaLabel="View presets"
-          value={viewPreset}
-          onChange={selectPreset}
-          options={(Object.keys(VIEW_LABELS) as BrainViewPreset[]).map(
-            (preset) => ({
-              value: preset,
-              label: VIEW_LABELS[preset],
-            })
-          )}
-        />
+        <div className="shrink-0">
+          <SegmentedPill
+            ariaLabel="View presets"
+            size="sm"
+            value={viewPreset}
+            onChange={selectPreset}
+            options={(Object.keys(VIEW_LABELS) as BrainViewPreset[]).map(
+              (preset) => ({
+                value: preset,
+                label: VIEW_LABELS[preset],
+              })
+            )}
+          />
+        </div>
       </div>
 
       {/* Tier C: neural unavailable/failed or vertices unavailable/mismatch */}
@@ -925,14 +334,14 @@ export function BrainViewer() {
           {neuralStageErrors.map((se, idx) => (
             <p
               key={`${se.stage}-${idx}`}
-              className="rounded-[var(--radius)] bg-surface-1 px-3 py-2 font-mono text-[12px] text-text-muted"
+              className="rounded-[12px] border border-[var(--hairline)] bg-surface-1 px-3 py-2 font-mono text-[12px] text-text-secondary"
             >
               {se.stage}: {se.error}
             </p>
           ))}
         </div>
       ) : verticesState.status !== "ready" || !scale ? (
-        <div className="flex min-h-[300px] flex-1 items-center justify-center rounded-[var(--radius)] bg-surface-1/40 px-4 py-8 text-[12px] text-text-muted">
+        <div className="flex min-h-[300px] flex-1 items-center justify-center rounded-[24px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary shadow-warm">
           Loading vertex predictions...
         </div>
       ) : meshState.status === "error" ||
@@ -943,7 +352,7 @@ export function BrainViewer() {
           <div className="flex flex-col gap-3">
             <div
               role="status"
-              className="rounded-[var(--radius)] border border-danger/50 bg-surface-1 px-3 py-2 text-[12px] text-text"
+              className="rounded-[12px] border border-danger/40 bg-tint-peach px-3 py-2 text-[12px] text-danger"
             >
               {meshState.status === "error"
                 ? COPY.fallbackReasons.meshLoadFailed(meshState.reason)
@@ -965,73 +374,42 @@ export function BrainViewer() {
           />
         </div>
       ) : meshState.status === "loading" ? (
-        <div className="flex min-h-[300px] flex-1 items-center justify-center rounded-[var(--radius)] bg-surface-1/40 px-4 py-8 text-[12px] text-text-muted">
+        <div className="flex min-h-[300px] flex-1 items-center justify-center rounded-[24px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-[13px] text-text-secondary shadow-warm">
           Loading fsaverage5 mesh...
         </div>
       ) : (
-        /* Tier A: 3D cortical surface hero */
+        /* Tier A: Porcelain 3D cortical surface on warm light stage */
         <>
           <div
-            className="relative h-[260px] min-h-[260px] w-full flex-none overflow-hidden rounded-[10px] bg-[#040405] sm:h-[340px] sm:min-h-[340px] lg:h-[calc(100vh-355px)] lg:min-h-[320px] lg:max-h-[520px] lg:flex-1"
+            className="relative h-[260px] min-h-[260px] w-full flex-none overflow-hidden rounded-[24px] border border-[var(--hairline)] shadow-warm sm:h-[320px] sm:min-h-[320px] lg:h-auto lg:min-h-[210px] lg:flex-1"
             style={{
               background:
-                "radial-gradient(ellipse 64% 62% at 50% 48%, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01) 46%, rgba(0, 0, 0, 0.52) 100%)",
+                "radial-gradient(ellipse 72% 68% at 50% 46%, #FFFDF9 0%, #F6F0E6 68%, #ECE4D7 100%)",
             }}
           >
-            <Canvas
-              frameloop="demand"
-              dpr={[1, 2]}
-              gl={{
-                antialias: true,
-                alpha: true,
-                toneMapping: THREE.NoToneMapping,
-              }}
-              camera={{
-                fov: 38,
-                near: 1,
-                far: 2000,
-                position: VIEW_POSITIONS.left,
-              }}
-              onCreated={handleCanvasCreated}
-            >
-              <ambientLight intensity={0.35} />
-              <hemisphereLight args={["#ffffff", "#2c3038", 0.75]} />
-              <directionalLight
-                position={[150, 220, 190]}
-                intensity={1.65}
-                color="#fffdf9"
-              />
-              <directionalLight
-                position={[-170, -40, -140]}
-                intensity={0.85}
-                color="#dce6f2"
-              />
-              <directionalLight
-                position={[0, 40, 240]}
-                intensity={0.45}
-                color="#ffffff"
-              />
-              <CorticalSurface
-                mesh={meshState.mesh}
-                data={verticesState.data}
-                timesteps={timesteps}
-                discreteTimestepIndex={timestepMatch.index}
-                scale={scale}
-                openHemispheres={viewPreset === "open"}
-                reducedMotion={reducedMotion}
-                onNanCount={setNanCount}
-                onHoverChange={setHoverInfo}
-              />
-              <CameraController
-                preset={viewPreset}
-                presetNonce={presetNonce}
-                reducedMotion={reducedMotion}
-                autoOrbit={autoOrbit}
-                onUserInteract={handleUserInteract}
-              />
-            </Canvas>
+            {/* Subtle warm studio ground ellipse beneath the cortex */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-5 left-1/2 h-8 w-52 -translate-x-1/2 rounded-full bg-[#1E1B2E]/[0.06] blur-md"
+            />
 
-            <div className="pointer-events-none absolute right-2 bottom-2 rounded-full border border-[var(--hairline)] bg-bg/85 px-2.5 py-0.5 font-mono text-[11px] text-text-muted tabular-nums backdrop-blur-xs">
+            <BrainCanvas
+              mesh={meshState.mesh}
+              data={verticesState.data}
+              timesteps={timesteps}
+              discreteTimestepIndex={timestepMatch.index}
+              scale={scale}
+              viewPreset={viewPreset}
+              presetNonce={presetNonce}
+              reducedMotion={reducedMotion}
+              autoOrbit={autoOrbit}
+              onNanCount={setNanCount}
+              onHoverChange={setHoverInfo}
+              onUserInteract={handleUserInteract}
+              onContextLost={handleContextLost}
+            />
+
+            <div className="pointer-events-none absolute right-3 bottom-3 rounded-full border border-[var(--hairline)] bg-surface-1/95 px-3 py-1 font-mono text-[11px] text-text-secondary tabular-nums shadow-sm">
               {hoverInfo
                 ? `${hoverInfo.hemisphere} · v${hoverInfo.vertexIndex} · ${
                     Number.isFinite(hoverInfo.value)
@@ -1054,210 +432,5 @@ export function BrainViewer() {
         </>
       )}
     </section>
-  );
-}
-
-// Serialized queue so at most one offscreen WebGL context exists during snapshot generation
-let snapshotQueue: Promise<void> = Promise.resolve();
-
-function enqueueSnapshotRender<T>(task: () => Promise<T> | T): Promise<T> {
-  const run = snapshotQueue.then(() => task());
-  snapshotQueue = run.then(
-    () => undefined,
-    () => undefined
-  );
-  return run;
-}
-
-function renderSnapshotToDataUrl(
-  mesh: CorticalMesh,
-  data: Float32Array,
-  timestepIndex: number,
-  scale: ColorScale,
-  view: BrainViewPreset,
-  size: number
-): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    preserveDrawingBuffer: true,
-  });
-  renderer.setSize(size, size, false);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 0);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 1, 2000);
-  const pos = SNAPSHOT_VIEW_POSITIONS[view];
-  camera.position.set(pos[0], pos[1], pos[2]);
-  camera.up.set(0, 1, 0);
-  camera.lookAt(0, 0, 0);
-
-  const ambient = new THREE.AmbientLight(0xffffff, 0.35);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x2c3038, 0.75);
-  const directional = new THREE.DirectionalLight(0xfffdf9, 1.65);
-  directional.position.set(150, 220, 190);
-  const fill = new THREE.DirectionalLight(0xdce6f2, 0.85);
-  fill.position.set(-170, -40, -140);
-  const frontFill = new THREE.DirectionalLight(0xffffff, 0.45);
-  frontFill.position.set(0, 40, 240);
-  scene.add(ambient, hemi, directional, fill, frontFill);
-
-  const srgb = new Float32Array(VERTEX_COUNT * 3);
-  fillColors(data, timestepIndex, scale, srgb);
-  const { lhGeometry, rhGeometry, linearColors } = buildHemisphereGeometries(mesh);
-  srgbToLinear(srgb, linearColors);
-
-  const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.65,
-    metalness: 0.03,
-    side: THREE.DoubleSide,
-  });
-
-  const group = new THREE.Group();
-  group.rotation.set(MESH_ROTATION[0], MESH_ROTATION[1], MESH_ROTATION[2]);
-  const hemiOffset = view === "open" ? OPEN_HEMI_OFFSET : 0;
-  const lhMesh = new THREE.Mesh(lhGeometry, mat);
-  lhMesh.position.x = -hemiOffset;
-  const rhMesh = new THREE.Mesh(rhGeometry, mat);
-  rhMesh.position.x = hemiOffset;
-  group.add(lhMesh, rhMesh);
-  scene.add(group);
-
-  try {
-    renderer.render(scene, camera);
-    return canvas.toDataURL("image/png");
-  } finally {
-    lhGeometry.dispose();
-    rhGeometry.dispose();
-    mat.dispose();
-    renderer.dispose();
-    const gl = renderer.getContext();
-    const ext = gl?.getExtension("WEBGL_lose_context");
-    ext?.loseContext();
-  }
-}
-
-export function BrainSnapshot({
-  index,
-  view,
-  size = 240,
-}: {
-  index: number;
-  view?: string;
-  size?: number;
-}) {
-  const { analysis } = useJob();
-  const verticesState = useVertices();
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [errorReason, setErrorReason] = useState<string | null>(null);
-
-  const normalizedView = normalizeViewPreset(view);
-  const timesteps = analysis?.neural.timesteps ?? [];
-  const validIndex =
-    Number.isInteger(index) && index >= 0 && index < timesteps.length;
-
-  useEffect(() => {
-    setDataUrl(null);
-    setErrorReason(null);
-
-    if (!analysis) return;
-    if (analysis.neural.status !== "completed") {
-      setErrorReason(
-        COPY.fallbackReasons.neuralUnavailable(analysis.neural.status)
-      );
-      return;
-    }
-    if (verticesState.status === "unavailable") {
-      setErrorReason(verticesState.reason);
-      return;
-    }
-    if (verticesState.status !== "ready") return;
-    if (!validIndex) {
-      setErrorReason(`Timestep index ${index} is out of range.`);
-      return;
-    }
-    if (!detectWebGLSupport()) {
-      setErrorReason(COPY.fallbackReasons.webglUnavailable);
-      return;
-    }
-
-    let cancelled = false;
-    const scale = getCachedScale(verticesState.data);
-
-    enqueueSnapshotRender(async () => {
-      const mesh = await loadCorticalMesh();
-      if (cancelled) return;
-      const url = renderSnapshotToDataUrl(
-        mesh,
-        verticesState.data,
-        index,
-        scale,
-        normalizedView,
-        size
-      );
-      if (!cancelled) {
-        setDataUrl(url);
-      }
-    }).catch((err) => {
-      if (cancelled) return;
-      const reason =
-        err instanceof MeshLoadError
-          ? COPY.fallbackReasons.meshLoadFailed(err.reason)
-          : err instanceof Error
-            ? err.message
-            : "Snapshot render failed";
-      setErrorReason(reason);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    analysis,
-    index,
-    normalizedView,
-    size,
-    validIndex,
-    verticesState,
-  ]);
-
-  if (errorReason) {
-    return <EmptyState title="Snapshot unavailable" reason={errorReason} />;
-  }
-
-  if (!dataUrl) {
-    return (
-      <div
-        style={{ width: size, height: size }}
-        className="flex items-center justify-center rounded-[var(--radius)] bg-surface-1 text-[11px] text-text-muted"
-      >
-        Rendering snapshot...
-      </div>
-    );
-  }
-
-  const ts = validIndex ? timesteps[index] : null;
-  const alt = ts
-    ? `Predicted fMRI response at timestep ${ts.index} (${fmtTime(ts.start_s)}–${fmtTime(ts.end_s)}), ${normalizedView} view`
-    : `Predicted fMRI response at timestep ${index}, ${normalizedView} view`;
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={dataUrl}
-      width={size}
-      height={size}
-      alt={alt}
-      className="block rounded-[var(--radius)] bg-bg"
-    />
   );
 }

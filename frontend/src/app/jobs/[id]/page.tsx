@@ -31,7 +31,7 @@ function DebugOverlay() {
   return (
     <div
       data-testid="debug-overlay"
-      className="fixed top-14 right-3 z-50 rounded-[var(--radius)] border border-accent bg-surface-1 p-2.5 font-mono text-[11px] text-text tabular-nums"
+      className="fixed top-14 right-3 z-50 rounded-[12px] border border-coral bg-surface-1 p-2.5 font-mono text-[11px] text-text tabular-nums shadow-popover"
     >
       <div>t: {fmtTime(time)} ({time.toFixed(3)}s)</div>
       <div>
@@ -51,7 +51,6 @@ function WorkspaceContent() {
 
   const showDebug = searchParams.get("debug") === "1";
 
-  // Deep link ?t=12.5 on mount
   useEffect(() => {
     if (deepLinkedRef.current) return;
     const tParam = searchParams.get("t");
@@ -64,7 +63,6 @@ function WorkspaceContent() {
     }
   }, [searchParams]);
 
-  // Keyboard shortcuts (workspace only, ignore when typing)
   useEffect(() => {
     if (!analysis || analysis.status !== "completed") return;
     const currentAnalysis = analysis;
@@ -132,16 +130,16 @@ function WorkspaceContent() {
 
   if (analysis.status !== "completed") {
     return (
-      <div className="p-3 lg:p-5">
+      <div className="p-3 lg:p-6">
         <ProgressView />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(250px,24fr)_minmax(0,52fr)_minmax(260px,24fr)] lg:divide-x lg:divide-[var(--hairline)]">
-        <div className="order-2 min-w-0 border-t border-[var(--hairline)] bg-surface-1/30 p-3 lg:order-1 lg:border-t-0 lg:p-4">
+    <div className="cutwise-workspace-enter flex flex-1 flex-col">
+      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(256px,24fr)_minmax(0,52fr)_minmax(268px,24fr)] lg:divide-x lg:divide-[var(--hairline)]">
+        <div className="order-2 min-w-0 border-t border-[var(--hairline)] bg-surface-1/55 p-3 lg:order-1 lg:max-h-[calc(100vh-264px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
           <ErrorBoundary
             label="Video panel"
             fallbackNote="Cortical predictions, shots, and timeline remain available."
@@ -149,7 +147,7 @@ function WorkspaceContent() {
             <VideoPanel />
           </ErrorBoundary>
         </div>
-        <div className="order-1 min-w-0 bg-bg lg:order-2">
+        <div className="order-1 min-w-0 bg-bg lg:order-2 lg:max-h-[calc(100vh-264px)] lg:overflow-hidden">
           <ErrorBoundary
             label="Cortical viewer"
             fallbackNote="Video playback, shots, and timeline remain available."
@@ -157,7 +155,7 @@ function WorkspaceContent() {
             <BrainViewer />
           </ErrorBoundary>
         </div>
-        <div className="order-3 min-w-0 border-t border-[var(--hairline)] bg-surface-1/30 p-3 lg:order-3 lg:max-h-[calc(100vh-254px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
+        <div className="order-3 min-w-0 border-t border-[var(--hairline)] bg-surface-1/70 p-3 lg:order-3 lg:max-h-[calc(100vh-264px)] lg:overflow-y-auto lg:border-t-0 lg:p-4">
           <ErrorBoundary
             label="Moment panel"
             fallbackNote="Video playback and cortical viewer remain available."
@@ -167,7 +165,7 @@ function WorkspaceContent() {
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-30 border-t border-[var(--hairline)] bg-surface-1/95 px-3 py-1.5 backdrop-blur-md lg:px-5">
+      <div className="sticky bottom-0 z-30 border-t border-[var(--hairline)] bg-surface-1 px-3 py-2 shadow-[0_-6px_20px_-10px_rgba(30,27,46,0.08)] lg:px-5">
         <ErrorBoundary
           label="Timeline"
           fallbackNote="Use Shots or Experiments tabs if timeline rendering fails."
@@ -183,7 +181,9 @@ function WorkspaceContent() {
 
 export default function JobWorkspacePage() {
   return (
-    <Suspense fallback={<div className="p-4 text-text-muted">Loading...</div>}>
+    <Suspense
+      fallback={<div className="p-6 text-text-secondary">Loading...</div>}
+    >
       <WorkspaceContent />
     </Suspense>
   );

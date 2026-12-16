@@ -14,19 +14,23 @@
     --surface-1: #ffffff;
     --surface-2: #f4f5f5;
     --border: #b8bec3;
-    --text: #111316;
-    --text-muted: #4a5056;
-    --accent: #9a5d00;
-    --accent-dim: #f3e3c4;
-    --neg: #2e5674;
-    --danger: #a13d2e;
-    --ok: #2f6b3f;
+    --hairline: #d6d9dd;
+    --text: #1e1b2e;
+    --text-secondary: #4a465c;
+    --text-muted: #5e5970;
+    --accent: #c73c41;
+    --coral: #c73c41;
+    --violet: #5a3fd6;
+    --accent-dim: #fdebd7;
+    --neg: #0b6bcb;
+    --danger: #b52c2e;
+    --ok: #007a70;
   }
 
   html,
   body {
     background-color: #ffffff !important;
-    color: #111316 !important;
+    color: #1e1b2e !important;
     font-size: 11px;
     line-height: 1.4;
   }
@@ -62,6 +66,7 @@
   .report-root pre {
     break-inside: avoid;
     page-break-inside: avoid;
+    box-shadow: none !important;
   }
 
   .report-root h2 {

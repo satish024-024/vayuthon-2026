@@ -18,11 +18,6 @@ import { fmtTime } from "../../lib/timeline";
 const RATES = [0.5, 1, 1.5] as const;
 const SKIP_SECONDS = 1;
 
-// TODO(copy.ts): no existing key covers the missing-audio wording. Move this
-// string into lib/copy.ts once that file is owned by the writer of this panel.
-const NO_AUDIO_TRIBE_NOTE =
-  "No audio track in the source video. The TRIBE v2 audio modality input is absent for this job.";
-
 interface LoadFailure {
   jobId: string;
   status: number | null;
@@ -39,7 +34,7 @@ function afterClick(action: () => void) {
 }
 
 const CONTROL_CLASS =
-  "h-8 min-w-8 rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-2 px-2.5 font-mono text-[12px] tabular-nums text-text transition-[transform,background-color,border-color,color] duration-[220ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:border-border active:scale-[0.97] disabled:text-text-muted motion-reduce:transform-none motion-reduce:transition-none";
+  "ui-squash h-8 min-w-8 rounded-full border border-[var(--hairline)] bg-surface-2 px-3 font-mono text-[12px] tabular-nums text-text hover:border-[var(--border)] hover:bg-surface-1 disabled:text-text-muted";
 
 export function VideoPanel() {
   const { jobId, analysis } = useJob();
@@ -96,7 +91,7 @@ export function VideoPanel() {
 
   if (!analysis || !video) {
     return (
-      <div className="py-4 text-[13px] text-text-muted">
+      <div className="py-4 text-[13px] text-text-secondary">
         Analysis is not loaded. Video cannot be shown.
       </div>
     );
@@ -107,22 +102,24 @@ export function VideoPanel() {
       {activeFailure ? (
         <div
           role="alert"
-          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[var(--radius)] border border-danger/50 bg-danger/10 p-4 text-[13px]"
+          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[18px] border border-danger/40 bg-tint-peach p-4 text-[13px]"
         >
-          <p className="font-medium text-danger">Video could not be loaded.</p>
+          <p className="font-semibold text-danger">Video could not be loaded.</p>
           <p className="font-mono text-[12px] tabular-nums text-text">
             {activeFailure.status !== null
               ? `HTTP ${activeFailure.status}`
               : "HTTP status unavailable"}
           </p>
-          <p className="text-[12px] text-text-muted">{activeFailure.message}</p>
+          <p className="text-[12px] text-text-secondary">
+            {activeFailure.message}
+          </p>
         </div>
       ) : null}
 
       <div
         className={`${
           activeFailure ? "hidden" : "block"
-        } overflow-hidden rounded-[var(--radius)] bg-bg ring-1 ring-[var(--hairline)]`}
+        } overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-[#1E1B2E] shadow-warm`}
       >
         <video
           ref={videoRef}
@@ -131,7 +128,7 @@ export function VideoPanel() {
           preload="metadata"
           playsInline
           aria-label="Source video player"
-          className="block h-auto w-full bg-bg"
+          className="block h-auto w-full"
           onLoadedMetadata={(e) => {
             e.currentTarget.playbackRate = rate;
             e.currentTarget.muted = muted;
@@ -147,8 +144,10 @@ export function VideoPanel() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              className={`${CONTROL_CLASS} ${
-                playing ? "border-accent/60 bg-accent-dim text-accent" : ""
+              className={`ui-squash h-8 rounded-full px-3.5 font-mono text-[12px] font-semibold tabular-nums ${
+                playing
+                  ? "border border-coral bg-coral text-surface-1"
+                  : "border border-text bg-text text-surface-1 hover:bg-text/90"
               }`}
               aria-label={playing ? "Pause" : "Play"}
               onClick={afterClick(() => setPlaying(!getPlayheadState().playing))}
@@ -161,7 +160,7 @@ export function VideoPanel() {
               aria-label={`Back ${SKIP_SECONDS} second`}
               onClick={afterClick(() => seekTo(getTime() - SKIP_SECONDS))}
             >
-              -{SKIP_SECONDS} s
+              -{SKIP_SECONDS}s
             </button>
             <button
               type="button"
@@ -169,7 +168,7 @@ export function VideoPanel() {
               aria-label={`Forward ${SKIP_SECONDS} second`}
               onClick={afterClick(() => seekTo(getTime() + SKIP_SECONDS))}
             >
-              +{SKIP_SECONDS} s
+              +{SKIP_SECONDS}s
             </button>
           </div>
 
@@ -181,7 +180,7 @@ export function VideoPanel() {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[12px] text-text-muted">Rate</span>
+            <span className="text-[12px] text-text-secondary">Rate</span>
             <SegmentedPill
               ariaLabel="Playback rate"
               size="sm"
@@ -199,10 +198,10 @@ export function VideoPanel() {
           <button
             type="button"
             aria-pressed={muted}
-            className={`${CONTROL_CLASS} ${
+            className={`ui-squash h-8 rounded-full border px-3 font-mono text-[12px] tabular-nums ${
               muted
-                ? "border-accent/70 bg-accent-dim text-accent"
-                : "text-text-muted hover:text-text"
+                ? "border-coral/60 bg-tint-peach font-medium text-coral"
+                : "border-[var(--hairline)] bg-surface-2 text-text-secondary hover:border-[var(--border)] hover:text-text"
             }`}
             onClick={afterClick(() => applyMuted(!muted, videoRef.current))}
           >
@@ -211,29 +210,29 @@ export function VideoPanel() {
         </div>
       </div>
 
-      <dl className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] text-[12px]">
-        <div className="flex items-baseline justify-between gap-3 py-1.5">
-          <dt className="text-text-muted">Resolution</dt>
+      <dl className="divide-y divide-[var(--hairline)] rounded-[18px] border border-[var(--hairline)] bg-surface-1 px-3.5 py-1 text-[12px]">
+        <div className="flex items-baseline justify-between gap-3 py-2">
+          <dt className="text-text-secondary">Resolution</dt>
           <dd className="font-mono tabular-nums text-text">
             {video.width > 0 && video.height > 0
               ? `${video.width} × ${video.height}`
               : "unknown"}
           </dd>
         </div>
-        <div className="flex items-baseline justify-between gap-3 py-1.5">
-          <dt className="text-text-muted">Frame rate</dt>
+        <div className="flex items-baseline justify-between gap-3 py-2">
+          <dt className="text-text-secondary">Frame rate</dt>
           <dd className="font-mono tabular-nums text-text">
             {video.fps > 0 ? `${Number(video.fps.toFixed(3))} fps` : "unknown"}
           </dd>
         </div>
-        <div className="flex items-baseline justify-between gap-3 py-1.5">
-          <dt className="text-text-muted">Duration</dt>
+        <div className="flex items-baseline justify-between gap-3 py-2">
+          <dt className="text-text-secondary">Duration</dt>
           <dd className="font-mono tabular-nums text-text">
             {video.duration_s.toFixed(2)} s
           </dd>
         </div>
-        <div className="flex items-baseline justify-between gap-3 py-1.5">
-          <dt className="text-text-muted">Audio</dt>
+        <div className="flex items-baseline justify-between gap-3 py-2">
+          <dt className="text-text-secondary">Audio</dt>
           <dd className="text-text">
             {video.has_audio ? "Audio track present" : "No audio track"}
           </dd>
@@ -241,15 +240,16 @@ export function VideoPanel() {
       </dl>
 
       {!video.has_audio ? (
-        <p className="border-t border-[var(--hairline)] pt-2.5 text-[12px] leading-relaxed text-text-muted">
-          {NO_AUDIO_TRIBE_NOTE}
+        <p className="rounded-[12px] bg-tint-peach px-3 py-2 text-[12px] leading-relaxed text-amber-ink">
+          {COPY.noAudioTribeNote}
         </p>
       ) : null}
 
       {video.is_demo_precomputed ? (
-        <p className="border-t border-[var(--hairline)] pt-2.5 font-mono text-[11px] text-text-muted">
+        <div className="inline-flex items-center gap-2 self-start rounded-full bg-tint-mint px-3 py-1 font-mono text-[11px] font-medium text-teal-ink">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal" />
           {COPY.demoBadge}
-        </p>
+        </div>
       ) : null}
     </section>
   );

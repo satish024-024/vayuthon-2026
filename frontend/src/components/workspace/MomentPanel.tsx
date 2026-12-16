@@ -27,14 +27,26 @@ const SIGNAL_FIELDS: { key: SignalMetricKey; label: string }[] = [
 
 function Section({
   title,
+  accentDot,
   children,
 }: {
   title: string;
+  accentDot?: string;
   children: ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-2.5 border-t border-[var(--hairline)] py-4 first:border-t-0 first:pt-0">
-      <h3 className="text-[12px] font-medium text-text-muted">{title}</h3>
+      <div className="flex items-center gap-2">
+        {accentDot ? (
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${accentDot}`}
+          />
+        ) : null}
+        <h3 className="text-[12px] font-semibold tracking-[0.04em] text-text-secondary uppercase">
+          {title}
+        </h3>
+      </div>
       {children}
     </section>
   );
@@ -45,7 +57,7 @@ function Keyframe({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center rounded-[var(--radius)] border border-dashed border-border bg-surface-2 text-[12px] text-text-muted">
+      <div className="flex aspect-video w-full items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] bg-surface-2 text-[12px] text-text-muted">
         keyframe unavailable
       </div>
     );
@@ -57,7 +69,7 @@ function Keyframe({ src, alt }: { src: string; alt: string }) {
       src={src}
       alt={alt}
       onError={() => setFailed(true)}
-      className="aspect-video w-full rounded-[var(--radius)] bg-surface-2 object-cover ring-1 ring-[var(--hairline)]"
+      className="aspect-video w-full rounded-[12px] border border-[var(--hairline)] bg-surface-2 object-cover"
     />
   );
 }
@@ -69,7 +81,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5 rounded-[18px] border border-[var(--hairline)] bg-tint-mint/45 p-3">
       <Keyframe
         key={shot.id}
         src={keyframeUrl(jobId, shot.id)}
@@ -92,9 +104,11 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
           />
         ) : null}
       </dl>
-      <div className="flex items-center justify-between gap-2 text-[12px] text-text-muted">
+      <div className="flex items-center justify-between gap-2 text-[12px] text-text-secondary">
         <span>Source</span>
-        <Badge tone="neutral">{shot.source}</Badge>
+        <Badge tone={shot.source === "ffmpeg-fallback" ? "danger" : "ok"}>
+          {shot.source}
+        </Badge>
       </div>
     </div>
   );
@@ -129,7 +143,7 @@ function SignalSection({
     );
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 rounded-[18px] border border-[var(--hairline)] bg-tint-sky/55 p-3">
       <div>
         <Badge tone="model">{COPY.evidenceBadges.model}</Badge>
       </div>
@@ -203,39 +217,39 @@ export function MomentPanel() {
 
   return (
     <div className="flex flex-col text-[13px]">
-      <Section title="Selected moment">
+      <Section title="Selected moment" accentDot="bg-coral">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-mono text-[22px] font-semibold tracking-tight tabular-nums text-text">
+          <span className="font-mono text-[24px] font-semibold tracking-tight tabular-nums text-text">
             {fmtTime(time)}
           </span>
-          <span className="font-mono text-[12px] tabular-nums text-text-muted">
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] tabular-nums text-text-secondary">
             {time.toFixed(2)} s
           </span>
         </div>
         {segment !== undefined ? (
-          <p className="font-mono text-[12px] tabular-nums text-text-muted">
+          <p className="font-mono text-[12px] tabular-nums text-text-secondary">
             Timestep {segment.index} · [{segment.start_s.toFixed(2)},{" "}
             {segment.end_s.toFixed(2)})
           </p>
         ) : (
-          <p className="text-[12px] text-text-muted">
+          <p className="text-[12px] text-text-secondary">
             No timestep: the predicted neural response is not available for
             this job.
           </p>
         )}
         {ts.clamped !== null ? (
-          <p className="text-[12px] text-text-muted">
+          <p className="rounded-[12px] bg-tint-peach px-2.5 py-1.5 text-[12px] text-amber-ink">
             Clamped to the {ts.clamped === "start" ? "first" : "last"} timestep.
             Time is outside the timestep range.
           </p>
         ) : null}
       </Section>
 
-      <Section title="Shot">
+      <Section title="Shot" accentDot="bg-teal">
         <ShotSection shot={shot} jobId={jobId} />
       </Section>
 
-      <Section title="Signal summary">
+      <Section title="Signal summary" accentDot="bg-sky">
         <SignalSection
           neuralStatus={analysis.neural.status}
           hasSignal={signal !== null}
@@ -244,15 +258,17 @@ export function MomentPanel() {
         />
       </Section>
 
-      <Section title="Recommendations at this time">{recsBody}</Section>
+      <Section title="Recommendations at this time" accentDot="bg-amber">
+        {recsBody}
+      </Section>
 
-      <Section title="Limitations">
+      <Section title="Limitations" accentDot="bg-violet">
         {analysis.limitations.length === 0 ? (
-          <p className="text-[12px] text-text-muted">
+          <p className="text-[12px] text-text-secondary">
             The analysis lists no limitations.
           </p>
         ) : (
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-text-muted">
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-text-secondary">
             {analysis.limitations.map((l, i) => (
               <li key={i}>{l}</li>
             ))}

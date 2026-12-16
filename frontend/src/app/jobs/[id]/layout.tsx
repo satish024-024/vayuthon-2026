@@ -1,26 +1,118 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { OriginMenu, type OriginMenuItem } from "@/components/shared/OriginMenu";
 import { COPY } from "@/lib/copy";
 import { JobProvider, useJob } from "@/lib/job-context";
+import { getTime } from "@/lib/playback";
+import { fmtTime } from "@/lib/timeline";
+
+interface TabGeometry {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
 function JobShell({ children }: { children: ReactNode }) {
   const { jobId, analysis, loading, error, reload } = useJob();
   const pathname = usePathname();
+  const router = useRouter();
   const base = `/jobs/${encodeURIComponent(jobId)}`;
+  const [copiedNote, setCopiedNote] = useState(false);
 
-  const navItems = [
-    { href: base, label: "Workspace" },
-    { href: `${base}/shots`, label: "Shots" },
-    { href: `${base}/experiments`, label: "Experiments" },
-    { href: `${base}/report`, label: "Report" },
-  ];
+  const navItems = useMemo(
+    () => [
+      { href: base, label: "Workspace" },
+      { href: `${base}/shots`, label: "Shots" },
+      { href: `${base}/experiments`, label: "Experiments" },
+      { href: `${base}/report`, label: "Report" },
+    ],
+    [base]
+  );
+
+  const navRef = useRef<HTMLElement | null>(null);
+  const linkRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
+  const [pill, setPill] = useState<TabGeometry | null>(null);
+
+  const measureNav = useCallback(() => {
+    const activeEl = linkRefs.current.get(pathname);
+    if (!activeEl) {
+      setPill(null);
+      return;
+    }
+    const next: TabGeometry = {
+      left: activeEl.offsetLeft,
+      top: activeEl.offsetTop,
+      width: activeEl.offsetWidth,
+      height: activeEl.offsetHeight,
+    };
+    setPill((prev) =>
+      prev &&
+      prev.left === next.left &&
+      prev.top === next.top &&
+      prev.width === next.width &&
+      prev.height === next.height
+        ? prev
+        : next
+    );
+  }, [pathname]);
+
+  useLayoutEffect(() => {
+    measureNav();
+    const el = navRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measureNav());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measureNav]);
+
+  const menuItems = useMemo<OriginMenuItem[]>(
+    () => [
+      {
+        id: "copy-link",
+        label: copiedNote ? "Timestamp link copied" : "Copy moment link",
+        hint: fmtTime(getTime()),
+        onSelect: () => {
+          const t = getTime().toFixed(2);
+          const url = `${window.location.origin}${base}?t=${t}`;
+          void navigator.clipboard?.writeText(url).catch(() => undefined);
+          setCopiedNote(true);
+          setTimeout(() => setCopiedNote(false), 1800);
+        },
+      },
+      {
+        id: "open-report",
+        label: "Open printable report",
+        hint: "PDF",
+        onSelect: () => router.push(`${base}/report`),
+      },
+      {
+        id: "reload-job",
+        label: "Refresh analysis data",
+        onSelect: () => reload(),
+      },
+      {
+        id: "all-jobs",
+        label: "All jobs",
+        href: "/",
+      },
+    ],
+    [base, copiedNote, reload, router]
+  );
 
   if (loading && !analysis) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg p-6 text-text-muted">
+      <div className="flex min-h-screen items-center justify-center bg-bg p-6 text-[14px] text-text-secondary">
         Loading job {jobId}...
       </div>
     );
@@ -29,14 +121,14 @@ function JobShell({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-6">
-        <div className="w-full max-w-lg rounded-[var(--radius)] border border-danger bg-surface-1 p-6">
+        <div className="w-full max-w-lg rounded-[24px] border border-danger/40 bg-surface-1 p-6 shadow-warm">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-xs uppercase tracking-wider text-danger">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-danger">
               Error {error.status > 0 ? `(${error.status})` : "(Network)"}
             </span>
             <Link
               href="/"
-              className="text-xs text-text-muted underline hover:text-text"
+              className="text-xs font-medium text-text-secondary underline hover:text-text"
             >
               Back to jobs
             </Link>
@@ -45,7 +137,7 @@ function JobShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={reload}
-            className="rounded-[var(--radius)] border border-border bg-surface-2 px-3 py-1.5 text-xs text-text hover:border-accent"
+            className="ui-press rounded-full border border-[var(--border)] bg-surface-2 px-4 py-1.5 text-xs font-medium text-text hover:border-text/40"
           >
             Retry
           </button>
@@ -56,39 +148,73 @@ function JobShell({ children }: { children: ReactNode }) {
 
   const isWorkspaceRoute = pathname === base;
   const neuralStatus = analysis?.neural.status ?? "unavailable";
+  const neuralPillClass =
+    neuralStatus === "completed"
+      ? "bg-tint-mint text-teal-ink"
+      : neuralStatus === "failed"
+        ? "bg-tint-peach text-danger"
+        : "bg-surface-2 text-text-secondary";
   const neuralDotClass =
     neuralStatus === "completed"
-      ? "bg-text/80"
+      ? "bg-teal"
       : neuralStatus === "failed"
         ? "bg-danger"
-        : "bg-text-muted/60";
+        : "bg-text-muted";
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-text">
-      <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-bg/90 backdrop-blur-md print:hidden">
-        <div className="mx-auto flex h-11 max-w-[1680px] items-center justify-between gap-2 px-2.5 sm:gap-4 sm:px-3 lg:px-5">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-bg/95 print:hidden">
+        <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3 sm:gap-4 lg:px-5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
             <Link
               href="/"
-              className="ui-press shrink-0 font-mono text-[11px] font-semibold tracking-[0.12em] text-text hover:text-text/80 sm:text-[12px] sm:tracking-[0.14em]"
+              className="ui-press flex shrink-0 items-baseline gap-1.5 text-text hover:opacity-80"
             >
-              CUTWISE
+              <span className="font-mono text-[12px] font-semibold tracking-[0.14em]">
+                CUTWISE
+              </span>
+              <span className="font-script hidden text-[18px] font-bold text-coral sm:inline">
+                neuro
+              </span>
             </Link>
+
             <nav
+              ref={navRef}
               aria-label="Job navigation"
-              className="inline-flex items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-1 p-0.5"
+              className="relative inline-flex items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-2 p-1"
             >
+              {pill ? (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: pill.width,
+                    height: pill.height,
+                    transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
+                  }}
+                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text shadow-xs transition-[transform,width,height] duration-[240ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
+                />
+              ) : null}
+
               {navItems.map((item) => {
                 const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
+                    ref={(el) => {
+                      if (el) {
+                        linkRefs.current.set(item.href, el);
+                      } else {
+                        linkRefs.current.delete(item.href);
+                      }
+                    }}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`ui-press rounded-full px-2 py-1 text-[11px] font-medium sm:px-3 sm:text-[12px] ${
+                    className={`relative z-10 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5 sm:text-[12px] motion-reduce:transition-none ${
                       active
-                        ? "bg-text text-bg"
-                        : "text-text-muted hover:text-text"
+                        ? pill
+                          ? "text-surface-1"
+                          : "bg-text text-surface-1"
+                        : "text-text-secondary hover:text-text"
                     }`}
                   >
                     {item.label}
@@ -98,28 +224,33 @@ function JobShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="hidden items-center gap-3 sm:flex">
+          <div className="flex items-center gap-2.5">
             {analysis?.video.is_demo_precomputed && (
-              <span className="rounded-full border border-[var(--hairline)] bg-surface-1 px-2.5 py-0.5 text-[11px] text-text-muted">
+              <span className="hidden rounded-full bg-tint-sky px-2.5 py-0.5 text-[11px] font-medium text-sky-ink md:inline-flex">
                 {COPY.demoBadge}
               </span>
             )}
-            <span className="font-mono text-[12px] text-text-muted tabular-nums">
+            <span className="hidden font-mono text-[12px] text-text-secondary tabular-nums lg:inline">
               {jobId}
             </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-text-muted tabular-nums">
+            <span
+              className={`hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums sm:inline-flex ${neuralPillClass}`}
+            >
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 rounded-full ${neuralDotClass}`}
               />
               neural {neuralStatus}
             </span>
+            <div className="hidden sm:block">
+              <OriginMenu label="Actions" items={menuItems} align="right" />
+            </div>
           </div>
         </div>
       </header>
       <main
         className={`mx-auto flex w-full max-w-[1680px] flex-1 flex-col ${
-          isWorkspaceRoute ? "" : "p-3 lg:p-5"
+          isWorkspaceRoute ? "" : "p-3 lg:p-6"
         }`}
       >
         {children}

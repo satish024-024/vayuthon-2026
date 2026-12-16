@@ -50,7 +50,6 @@ export function ExperimentsView() {
     (e) => /recommend/i.test(e.stage) || /recommend/i.test(e.error)
   );
 
-  // Derive persisted no_key / failed banner if user hasn't triggered a fresh click yet
   const persistedBanner = useMemo<GeneratorOutcome>(() => {
     if (outcome.kind !== "none") return outcome;
     const genErr = stageRecommendationErrors.find(
@@ -135,13 +134,18 @@ export function ExperimentsView() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline gap-3">
-            <h1 className="type-display text-text">Editing experiments</h1>
-            <span className="type-mono text-text-muted">
+            <h1 className="type-display text-text">
+              Editing{" "}
+              <span className="font-script text-[44px] font-bold text-coral">
+                experiments
+              </span>
+            </h1>
+            <span className="type-mono rounded-full bg-tint-peach px-2.5 py-0.5 text-amber-ink">
               {sorted.length}{" "}
               {sorted.length === 1 ? "experiment" : "experiments"}
             </span>
           </div>
-          <p className="max-w-2xl type-body text-text-muted">
+          <p className="max-w-2xl type-body text-text-secondary">
             {COPY.experimentLine}
           </p>
         </div>
@@ -161,21 +165,26 @@ export function ExperimentsView() {
       {persistedBanner.kind === "no_key" ? (
         <div
           role="status"
-          className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-border bg-surface-1 px-4 py-3.5 text-[13px]"
+          className="flex flex-col gap-1.5 rounded-[20px] border border-[var(--hairline)] bg-tint-peach px-5 py-4 text-[13px]"
         >
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] tracking-[0.08em] text-[#f5a623] uppercase">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-amber-ink uppercase">
               Gemini API key unavailable (no_key)
             </span>
           </div>
           <p className="text-text">{persistedBanner.message}</p>
-          <p className="text-[12px] text-text-muted">
+          <p className="text-[12.5px] text-text-secondary">
             No experiments were fabricated. Set{" "}
-            <code className="font-mono text-text">GEMINI_API_KEY</code> in the
-            backend environment and click{" "}
-            <span className="text-text">Generate experiments</span> to query{" "}
-            <code className="font-mono text-text">gemini-2.5-flash</code> using
-            this job&apos;s shots, signal summary, and timing.
+            <code className="rounded bg-surface-1 px-1.5 py-0.5 font-mono text-text">
+              GEMINI_API_KEY
+            </code>{" "}
+            in the backend environment and click{" "}
+            <span className="font-medium text-text">Generate experiments</span>{" "}
+            to query{" "}
+            <code className="rounded bg-surface-1 px-1.5 py-0.5 font-mono text-text">
+              gemini-2.5-flash
+            </code>{" "}
+            using this job&apos;s shots, signal summary, and timing.
           </p>
         </div>
       ) : null}
@@ -183,21 +192,21 @@ export function ExperimentsView() {
       {persistedBanner.kind === "failed" ? (
         <div
           role="alert"
-          className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-4 py-3.5 text-[13px]"
+          className="flex flex-col gap-1.5 rounded-[20px] border border-danger/40 bg-tint-peach px-5 py-4 text-[13px]"
         >
-          <span className="font-mono text-[11px] tracking-[0.08em] text-danger uppercase">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-danger uppercase">
             Generation failed
           </span>
           <p className="text-text">{persistedBanner.message}</p>
           {persistedBanner.validationErrors &&
           persistedBanner.validationErrors.length > 0 ? (
-            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4 font-mono text-[11px] text-text-muted">
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4 font-mono text-[11.5px] text-text-secondary">
               {persistedBanner.validationErrors.map((err, i) => (
                 <li key={i}>{err}</li>
               ))}
             </ul>
           ) : null}
-          <p className="text-[12px] text-text-muted">
+          <p className="text-[12.5px] text-text-secondary">
             No invalid recommendations were stored. The rest of the workspace
             remains available.
           </p>
@@ -205,13 +214,13 @@ export function ExperimentsView() {
       ) : null}
 
       {otherRecommendationErrors.length > 0 ? (
-        <ul className="flex flex-col gap-1.5 text-[12px]">
+        <ul className="flex flex-col gap-1.5 text-[12.5px]">
           {otherRecommendationErrors.map((e, i) => (
             <li
               key={`${e.stage}-${i}`}
-              className="rounded-[var(--radius)] border border-danger/50 bg-danger/10 px-3 py-2.5"
+              className="rounded-[16px] border border-danger/40 bg-tint-peach px-4 py-3"
             >
-              <span className="font-mono text-[11px] text-danger">
+              <span className="font-mono text-[11px] font-semibold text-danger">
                 {e.stage}
               </span>
               <p className="mt-0.5 text-text">{e.error}</p>
@@ -222,6 +231,7 @@ export function ExperimentsView() {
 
       {sorted.length === 0 ? (
         <EmptyState
+          title="Ready to design experiments"
           reason={
             !canGenerate
               ? `Job status is ${status}. Experiments can be generated once the job completes.`
@@ -231,7 +241,7 @@ export function ExperimentsView() {
           }
         />
       ) : (
-        <ol className="divide-y divide-[var(--hairline)] border-b border-[var(--hairline)]">
+        <ol className="flex flex-col gap-5">
           {sorted.map((rec, i) => (
             <ExperimentCard
               key={`${rec.start_time}-${rec.end_time}-${i}`}

@@ -27,10 +27,10 @@ export function GenerateExperimentsButton({
         : "Generate experiments";
 
   const toneClass = isGenerating
-    ? "min-w-[248px] sm:min-w-[276px] cursor-wait border-border bg-surface-2 text-text px-4"
+    ? "min-w-[254px] sm:min-w-[280px] cursor-wait border-[var(--border)] bg-surface-1 text-text px-5 shadow-warm"
     : isDone
-      ? "min-w-[210px] border-ok/50 bg-ok/10 text-ok px-4"
-      : "min-w-[178px] border-transparent bg-text text-bg hover:bg-text/90 px-4 active:scale-[0.97]";
+      ? "min-w-[216px] border-teal/45 bg-tint-mint text-teal-ink px-5"
+      : "min-w-[186px] border-transparent bg-coral text-surface-1 hover:bg-[#EB4C51] px-5 shadow-sm active:scale-[0.96]";
 
   return (
     <button
@@ -39,25 +39,25 @@ export function GenerateExperimentsButton({
       disabled={disabled || isGenerating}
       aria-busy={isGenerating}
       aria-live="polite"
-      className={`relative inline-flex h-9 items-center justify-center gap-2 overflow-hidden rounded-full border text-[12px] font-medium whitespace-nowrap transition-[min-width,padding,background-color,border-color,color,transform] duration-[280ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none ${toneClass}`}
+      className={`relative inline-flex h-10 items-center justify-center gap-2 overflow-hidden rounded-full border text-[13px] font-semibold whitespace-nowrap transition-[min-width,padding,background-color,border-color,color,transform] duration-[280ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none ${toneClass}`}
     >
       {isGenerating ? (
         <span
           aria-hidden="true"
-          className="relative flex h-2 w-2 shrink-0 items-center justify-center"
+          className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center"
         >
-          <span className="absolute inset-0 animate-ping rounded-full bg-[#f5a623]/55 motion-reduce:animate-none" />
-          <span className="relative h-1.5 w-1.5 rounded-full bg-[#f5a623]" />
+          <span className="absolute inset-0 animate-ping rounded-full bg-coral/55 motion-reduce:animate-none" />
+          <span className="relative h-1.5 w-1.5 rounded-full bg-coral" />
         </span>
       ) : isDone ? (
         <svg
           aria-hidden="true"
-          width="13"
-          height="13"
+          width="14"
+          height="14"
           viewBox="0 0 14 14"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.75"
+          strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="shrink-0"
@@ -67,12 +67,12 @@ export function GenerateExperimentsButton({
       ) : (
         <svg
           aria-hidden="true"
-          width="13"
-          height="13"
+          width="14"
+          height="14"
           viewBox="0 0 14 14"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="shrink-0"
@@ -86,9 +86,9 @@ export function GenerateExperimentsButton({
       {isGenerating ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-surface-1"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] overflow-hidden bg-surface-2"
         >
-          <span className="block h-full w-2/5 animate-[cutwiseSweep_1.15s_ease-in-out_infinite] rounded-full bg-[#f5a623] motion-reduce:w-full motion-reduce:animate-none" />
+          <span className="block h-full w-2/5 animate-[cutwiseSweep_1.15s_ease-in-out_infinite] rounded-full bg-coral motion-reduce:w-full motion-reduce:animate-none" />
         </span>
       ) : null}
 

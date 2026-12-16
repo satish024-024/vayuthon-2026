@@ -1,8 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BrainSnapshot } from "@/components/workspace/BrainViewer";
 import { EmptyState } from "@/components/shared/EmptyState";
+
+const BrainSnapshot = dynamic(
+  () =>
+    import("@/components/workspace/BrainSnapshot").then(
+      (mod) => mod.BrainSnapshot
+    ),
+  { ssr: false }
+);
 import { RecommendationCard } from "@/components/shared/RecommendationCard";
 import { ScienceNote } from "@/components/shared/ScienceNote";
 import { Stat } from "@/components/shared/Stat";
@@ -38,7 +46,7 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="report-card flex flex-col gap-3 border-t border-[var(--hairline)] pt-6"
+      className="report-card flex flex-col gap-3 rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm sm:p-6"
     >
       <h2 id={`${id}-title`} className="type-title text-text">
         {title}
@@ -57,15 +65,15 @@ function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] border-collapse text-[12px]">
         <thead>
-          <tr className="border-b border-border text-left text-[11px] text-text-muted">
-            <th className="py-2 pr-3 font-medium">#</th>
-            <th className="py-2 pr-3 font-medium">Keyframe</th>
-            <th className="py-2 pr-3 font-medium">Start</th>
-            <th className="py-2 pr-3 font-medium">End</th>
-            <th className="py-2 pr-3 font-medium">Duration</th>
-            <th className="py-2 pr-3 font-medium">Production label</th>
-            <th className="py-2 pr-3 font-medium">Label conf.</th>
-            <th className="py-2 font-medium">Source</th>
+          <tr className="border-b border-[var(--border)] text-left text-[11px] text-text-secondary">
+            <th className="py-2 pr-3 font-semibold">#</th>
+            <th className="py-2 pr-3 font-semibold">Keyframe</th>
+            <th className="py-2 pr-3 font-semibold">Start</th>
+            <th className="py-2 pr-3 font-semibold">End</th>
+            <th className="py-2 pr-3 font-semibold">Duration</th>
+            <th className="py-2 pr-3 font-semibold">Production label</th>
+            <th className="py-2 pr-3 font-semibold">Label conf.</th>
+            <th className="py-2 font-semibold">Source</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--hairline)]">
@@ -81,7 +89,7 @@ function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
                   alt={`Keyframe for ${shot.id}`}
                   width={96}
                   height={54}
-                  className="w-[96px] rounded-[var(--radius)] object-cover ring-1 ring-[var(--hairline)]"
+                  className="w-[96px] rounded-[10px] object-cover ring-1 ring-[var(--hairline)]"
                 />
               </td>
               <td className="py-2 pr-3 font-mono tabular-nums text-text">
@@ -90,16 +98,16 @@ function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
               <td className="py-2 pr-3 font-mono tabular-nums text-text">
                 {fmtTime(shot.end_s)}
               </td>
-              <td className="py-2 pr-3 font-mono tabular-nums text-text-muted">
+              <td className="py-2 pr-3 font-mono tabular-nums text-text-secondary">
                 {formatNumber(shot.end_s - shot.start_s, 2)} s
               </td>
               <td className="py-2 pr-3 text-text">
                 {shot.production_label ?? "no label"}
               </td>
-              <td className="py-2 pr-3 font-mono tabular-nums text-text-muted">
+              <td className="py-2 pr-3 font-mono tabular-nums text-text-secondary">
                 {formatNumber(shot.label_confidence, 2)}
               </td>
-              <td className="py-2 font-mono text-[11px] text-text-muted">
+              <td className="py-2 font-mono text-[11px] text-text-secondary">
                 {shot.source}
               </td>
             </tr>
@@ -165,7 +173,7 @@ function StaticGraph({
           y={padT + 4}
           textAnchor="end"
           className="font-mono"
-          style={{ fill: "var(--text-muted)", fontSize: 10 }}
+          style={{ fill: "var(--text-secondary)", fontSize: 10 }}
         >
           {formatNumber(maxV, 3)}
         </text>
@@ -174,14 +182,14 @@ function StaticGraph({
           y={padT + plotH}
           textAnchor="end"
           className="font-mono"
-          style={{ fill: "var(--text-muted)", fontSize: 10 }}
+          style={{ fill: "var(--text-secondary)", fontSize: 10 }}
         >
           0
         </text>
         <text
           x={padL}
           y={padT - 10}
-          style={{ fill: "var(--text-muted)", fontSize: 10 }}
+          style={{ fill: "var(--text-secondary)", fontSize: 10 }}
         >
           mean_abs_response (model units)
         </text>
@@ -192,7 +200,7 @@ function StaticGraph({
             y={padT + plotH + 14}
             textAnchor={t === 0 ? "start" : t === duration ? "end" : "middle"}
             className="font-mono"
-            style={{ fill: "var(--text-muted)", fontSize: 10 }}
+            style={{ fill: "var(--text-secondary)", fontSize: 10 }}
           >
             {t.toFixed(1)} s
           </text>
@@ -208,7 +216,7 @@ function StaticGraph({
                 x2={x}
                 y1={padT}
                 y2={padT + plotH}
-                style={{ stroke: "var(--accent)", strokeDasharray: "2 2" }}
+                style={{ stroke: "var(--coral)", strokeDasharray: "2 2" }}
               />
             );
           })}
@@ -216,7 +224,7 @@ function StaticGraph({
           <polyline
             points={points}
             fill="none"
-            style={{ stroke: "var(--text)", strokeWidth: 1.4 }}
+            style={{ stroke: "var(--violet)", strokeWidth: 1.75 }}
           />
         ) : null}
       </svg>
@@ -278,14 +286,20 @@ export function ReportView() {
   const lastTs = timesteps[timesteps.length - 1];
 
   return (
-    <div className="report-root mx-auto flex w-full max-w-4xl flex-col gap-7 py-2 text-[14px] text-text">
-      <header className="flex flex-col gap-4">
+    <div className="report-root mx-auto flex w-full max-w-4xl flex-col gap-6 py-2 text-[14px] text-text">
+      <header className="flex flex-col gap-4 rounded-[24px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="type-display text-text">CUTWISE analysis report</h1>
+          <div className="flex flex-col gap-2">
+            <h1 className="type-display text-text">
+              CUTWISE{" "}
+              <span className="font-script text-[44px] font-bold text-coral">
+                analysis
+              </span>{" "}
+              report
+            </h1>
             {video.is_demo_precomputed ? (
               <div>
-                <span className="inline-flex items-center rounded-[var(--radius)] bg-accent-dim px-2 py-0.5 text-[11px] font-medium text-accent">
+                <span className="inline-flex items-center rounded-full bg-tint-sky px-3 py-0.5 text-[11.5px] font-medium text-sky-ink">
                   {COPY.demoBadge}
                 </span>
               </div>
@@ -295,7 +309,7 @@ export function ReportView() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="no-print ui-press rounded-[var(--radius)] border border-border bg-surface-2 px-3.5 py-2 text-[12px] font-medium text-text hover:border-accent hover:text-accent"
+            className="no-print ui-squash rounded-full bg-coral px-4 py-2 text-[12.5px] font-semibold text-surface-1 shadow-sm hover:bg-[#EB4C51]"
           >
             Print / Save as PDF
           </button>
@@ -355,7 +369,7 @@ export function ReportView() {
         {stageErrors.length === 0 ? (
           <p className="type-caption">No stage errors recorded.</p>
         ) : (
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12px]">
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-[12.5px]">
             {stageErrors.map((e, i) => (
               <li key={`${e.stage}-${i}`}>
                 <span className="font-mono">{e.stage}</span>: {e.error}
@@ -414,7 +428,7 @@ export function ReportView() {
                 return (
                   <figure key={s.index} className="flex flex-col gap-1.5">
                     <BrainSnapshot index={s.index} view="left" size={200} />
-                    <figcaption className="font-mono text-[11px] tabular-nums text-text-muted">
+                    <figcaption className="font-mono text-[11px] tabular-nums text-text-secondary">
                       timestep {ts.index}, [{ts.start_s.toFixed(2)},{" "}
                       {ts.end_s.toFixed(2)}), predicted fMRI response
                       {s.clamped ? ` (clamped to ${s.clamped})` : ""}
@@ -439,17 +453,15 @@ export function ReportView() {
               No recommendations generated for this job.
             </p>
             {recordedRecStageErrors.map((e, i) => (
-              <p key={i} className="text-[12px] text-danger">
+              <p key={i} className="text-[12.5px] text-danger">
                 {e.stage}: {e.error}
               </p>
             ))}
           </>
         ) : (
-          <div className="divide-y divide-[var(--hairline)]">
+          <div className="flex flex-col gap-4">
             {sortedRecs.map((rec, i) => (
-              <div key={`${rec.start_time}-${i}`} className="py-4 first:pt-1">
-                <RecommendationCard rec={rec} index={i} />
-              </div>
+              <RecommendationCard key={`${rec.start_time}-${i}`} rec={rec} index={i} />
             ))}
           </div>
         )}
@@ -470,7 +482,7 @@ export function ReportView() {
           />
         )}
         {signal?.parameters ? (
-          <pre className="overflow-x-auto whitespace-pre-wrap rounded-[var(--radius)] bg-surface-1/80 p-3 font-mono text-[11px] tabular-nums text-text ring-1 ring-[var(--hairline)]">
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-[12px] border border-[var(--hairline)] bg-surface-2/65 p-3 font-mono text-[11.5px] tabular-nums text-text">
             {JSON.stringify(signal.parameters, null, 2)}
           </pre>
         ) : (
@@ -507,7 +519,7 @@ export function ReportView() {
         {limitations.length === 0 ? (
           <NotAvailable reason="analysis.json lists no limitations." />
         ) : (
-          <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-text-muted">
+          <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-text-secondary">
             {limitations.map((l, i) => (
               <li key={i}>{l}</li>
             ))}

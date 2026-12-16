@@ -80,7 +80,7 @@ export function SegmentedPill<T extends string>({
   const padClass =
     size === "sm"
       ? "px-2.5 py-0.5 text-[11px]"
-      : "px-3 py-1 text-[12px]";
+      : "px-3.5 py-1 text-[12px]";
 
   return (
     <div
@@ -88,7 +88,7 @@ export function SegmentedPill<T extends string>({
       role="group"
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
-      className={`relative inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-1 p-0.5 ${
+      className={`relative inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-surface-2 p-1 ${
         disabled ? "opacity-50" : ""
       }`}
     >
@@ -100,7 +100,7 @@ export function SegmentedPill<T extends string>({
             height: pill.height,
             transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
           }}
-          className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text transition-[transform,width,height] duration-[250ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
+          className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-text shadow-xs transition-[transform,width,height] duration-[250ms] ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
         />
       ) : null}
 
@@ -127,14 +127,14 @@ export function SegmentedPill<T extends string>({
                 e.currentTarget.blur();
               }
             }}
-            className={`relative z-10 rounded-full font-medium whitespace-nowrap transition-[transform,color] duration-[220ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.97] disabled:pointer-events-none motion-reduce:transform-none motion-reduce:transition-none ${padClass} ${
+            className={`relative z-10 rounded-full font-medium whitespace-nowrap transition-[transform,color] duration-[220ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-x-[1.04] active:scale-y-[0.94] disabled:pointer-events-none motion-reduce:transform-none motion-reduce:transition-none ${padClass} ${
               mono ? "font-mono tabular-nums" : ""
             } ${
               active
                 ? pill
-                  ? "text-bg"
-                  : "bg-text text-bg"
-                : "text-text-muted hover:text-text"
+                  ? "text-surface-1"
+                  : "bg-text text-surface-1"
+                : "text-text-secondary hover:text-text"
             }`}
           >
             {opt.label}

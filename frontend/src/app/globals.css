@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #101214;
+  --surface-1: #191D20;
+  --surface-2: #202529;
+  --border: #2A3035;
+  --text: #F2EDE4;
+  --text-muted: #8E969C;
+  --accent: #E8A33D;
+  --accent-dim: #E8A33D33;
+  --neg: #3F6E8C;
+  --danger: #D96C5B;
+  --ok: #7FB08A;
+  --radius: 3px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-dim: var(--accent-dim);
+  --color-neg: var(--neg);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,163 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef } from "react";
+import { ProgressView } from "@/components/progress/ProgressView";
+import { BrainViewer } from "@/components/workspace/BrainViewer";
+import { MomentPanel } from "@/components/workspace/MomentPanel";
+import { Timeline } from "@/components/workspace/Timeline";
+import { VideoPanel } from "@/components/workspace/VideoPanel";
+import { useJob } from "@/lib/job-context";
+import {
+  getPlayheadState,
+  getTime,
+  seekTo,
+  setPlaying,
+  usePlayhead,
+} from "@/lib/playback";
+import { fmtTime, shotAt, timestepAt } from "@/lib/timeline";
+
+function DebugOverlay() {
+  const { analysis } = useJob();
+  const time = usePlayhead((s) => s.time);
+
+  if (!analysis) return null;
+  const ts = timestepAt(analysis.neural.timesteps, time);
+  const seg =
+    ts.index >= 0 ? analysis.neural.timesteps[ts.index] : undefined;
+  const shot = shotAt(analysis.shots, time);
+
+  return (
+    <div
+      data-testid="debug-overlay"
+      className="fixed bottom-3 right-3 z-50 rounded-[var(--radius)] border border-accent bg-surface-1 p-2.5 font-mono text-[11px] text-text tabular-nums"
+    >
+      <div>t: {fmtTime(time)} ({time.toFixed(3)}s)</div>
+      <div>
+        timestep: {ts.index}{" "}
+        {seg ? `[${seg.start_s.toFixed(2)}, ${seg.end_s.toFixed(2)})` : "none"}
+      </div>
+      <div>clamp: {ts.clamped ?? "none"}</div>
+      <div>shot: {shot ? shot.id : "none"}</div>
+    </div>
+  );
+}
+
+function WorkspaceContent() {
+  const { analysis } = useJob();
+  const searchParams = useSearchParams();
+  const deepLinkedRef = useRef(false);
+
+  const showDebug = searchParams.get("debug") === "1";
+
+  // Deep link ?t=12.5 on mount
+  useEffect(() => {
+    if (deepLinkedRef.current) return;
+    const tParam = searchParams.get("t");
+    if (tParam !== null) {
+      const parsed = Number(tParam);
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        seekTo(parsed);
+      }
+      deepLinkedRef.current = true;
+    }
+  }, [searchParams]);
+
+  // Keyboard shortcuts (workspace only, ignore when typing)
+  useEffect(() => {
+    if (!analysis || analysis.status !== "completed") return;
+    const currentAnalysis = analysis;
+
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        const { playing } = getPlayheadState();
+        setPlaying(!playing);
+        return;
+      }
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const current = getTime();
+        if (e.shiftKey && currentAnalysis.neural.timesteps.length > 0) {
+          const { index } = timestepAt(
+            currentAnalysis.neural.timesteps,
+            current
+          );
+          const nextIdx = Math.max(
+            0,
+            Math.min(currentAnalysis.neural.timesteps.length - 1, index + dir)
+          );
+          seekTo(currentAnalysis.neural.timesteps[nextIdx].start_s);
+        } else {
+          seekTo(current + dir * 1);
+        }
+        return;
+      }
+
+      if (e.key === "[" || e.key === "]") {
+        if (currentAnalysis.shots.length === 0) return;
+        e.preventDefault();
+        const current = getTime();
+        const curShot = shotAt(currentAnalysis.shots, current);
+        const curIdx = curShot
+          ? currentAnalysis.shots.findIndex((s) => s.id === curShot.id)
+          : 0;
+        const nextIdx =
+          e.key === "]"
+            ? Math.min(currentAnalysis.shots.length - 1, curIdx + 1)
+            : Math.max(0, curIdx - 1);
+        seekTo(currentAnalysis.shots[nextIdx].start_s);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [analysis]);
+
+  if (!analysis) return null;
+
+  if (analysis.status !== "completed") {
+    return <ProgressView />;
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[28fr_44fr_28fr]">
+        <div className="order-1 min-w-0">
+          <VideoPanel />
+        </div>
+        <div className="order-3 min-w-0 lg:order-2">
+          <BrainViewer />
+        </div>
+        <div className="order-4 min-w-0 lg:order-3">
+          <MomentPanel />
+        </div>
+        <div className="order-2 min-w-0 lg:order-4 lg:col-span-3 lg:min-h-[220px]">
+          <Timeline />
+        </div>
+      </div>
+      {showDebug && <DebugOverlay />}
+    </>
+  );
+}
+
+export default function JobWorkspacePage() {
+  return (
+    <Suspense fallback={<div className="p-4 text-text-muted">Loading...</div>}>
+      <WorkspaceContent />
+    </Suspense>
+  );
+}

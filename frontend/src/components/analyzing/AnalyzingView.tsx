@@ -11,6 +11,85 @@ import {
 import { useJob } from "@/lib/job-context";
 import type { JobStatus, JobStatusResponse, StimulusKind } from "@/lib/types";
 
+function useReducedMotionPreferred(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
+}
+
+function RollingPercent({
+  value,
+  reducedMotion,
+}: {
+  value: number;
+  reducedMotion: boolean;
+}) {
+  const [displayed, setDisplayed] = useState(value);
+  const currentRef = useRef(value);
+
+  useEffect(() => {
+    if (reducedMotion || currentRef.current === value) {
+      currentRef.current = value;
+      setDisplayed(value);
+      return;
+    }
+
+    const from = currentRef.current;
+    const delta = value - from;
+    const startMs = performance.now();
+    const durationMs = 340;
+    let raf = 0;
+
+    function step(now: number) {
+      const t = Math.min(1, (now - startMs) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(from + delta * eased);
+      currentRef.current = next;
+      setDisplayed(next);
+      if (t < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        currentRef.current = value;
+        setDisplayed(value);
+      }
+    }
+
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [reducedMotion, value]);
+
+  return <>{displayed}%</>;
+}
+
+function DoneCheckMark() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0 text-ok"
+    >
+      <path
+        d="M2.5 7.4 5.5 10.4 11.5 3.6"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="cutwise-done-check"
+      />
+    </svg>
+  );
+}
+
 function RailNodeBadge({ node }: { node: AnalyzingRailNode }) {
   if (node.state === "done") {
     return (
@@ -25,6 +104,7 @@ function RailNodeBadge({ node }: { node: AnalyzingRailNode }) {
             strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
+            className="cutwise-node-check"
           />
         </svg>
       </span>
@@ -83,6 +163,7 @@ function RailNodeBadge({ node }: { node: AnalyzingRailNode }) {
 export function AnalyzingView() {
   const { jobId, analysis, error: jobError, reload } = useJob();
   const router = useRouter();
+  const reducedMotion = useReducedMotionPreferred();
   const [liveStatus, setLiveStatus] = useState<JobStatusResponse | null>(null);
   const [pollError, setPollError] = useState<string | null>(null);
   const [maxReachedPercent, setMaxReachedPercent] = useState<number>(20);
@@ -132,7 +213,12 @@ export function AnalyzingView() {
     }
   }, [presentation.percent, maxReachedPercent, status]);
 
-  // Poll GET /jobs/{id} until completed or failed
+  const hasLiveStatusRef = useRef(false);
+  useEffect(() => {
+    hasLiveStatusRef.current = liveStatus !== null;
+  }, [liveStatus]);
+
+  // Poll GET /jobs/{id} every 700ms until completed or failed (StepLoader controlled model)
   useEffect(() => {
     if (!jobId) return;
     let cancelled = false;
@@ -150,7 +236,7 @@ export function AnalyzingView() {
 
     if (status !== "completed" && status !== "failed") {
       void loop();
-    } else if (!liveStatus) {
+    } else if (!hasLiveStatusRef.current) {
       void fetchLatestStatus();
     }
 
@@ -158,15 +244,15 @@ export function AnalyzingView() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [fetchLatestStatus, jobId, liveStatus, reload, status]);
+  }, [fetchLatestStatus, jobId, reload, status]);
 
-  // Redirect once job is completed so the user sees 100% completion state briefly
+  // Brief hold at 100% so done check draws cleanly before navigating to workspace
   useEffect(() => {
     if (status !== "completed" || redirectedRef.current) return;
     redirectedRef.current = true;
     const t = setTimeout(() => {
       router.replace(`/jobs/${encodeURIComponent(jobId)}`);
-    }, 1000);
+    }, 1050);
     return () => clearTimeout(t);
   }, [jobId, router, status]);
 
@@ -174,14 +260,16 @@ export function AnalyzingView() {
   const isCompleted = status === "completed";
   const isActive = !isFailed && !isCompleted;
 
-  // Compute done span fraction across the 4-node rail (0..3 intervals)
+  // GooseUI gliding marker index for active node
+  const activeIdx = presentation.nodes.findIndex((n) => n.state === "active");
   let doneSpanIntervals = 0;
   for (let i = 0; i < presentation.nodes.length - 1; i++) {
     if (presentation.nodes[i].state === "done") {
       doneSpanIntervals = i + 1;
     }
   }
-  const connectorFillPct = (doneSpanIntervals / 3) * 100;
+  const connectorFillRatio = Math.max(0, Math.min(1, doneSpanIntervals / 3));
+  const barScale = Math.max(0, Math.min(1, presentation.percent / 100));
 
   const base = `/jobs/${encodeURIComponent(jobId)}`;
   const navOverlayItems = [
@@ -197,17 +285,21 @@ export function AnalyzingView() {
         @keyframes cutwiseOrbitPulse {
           0%, 100% {
             transform: rotate(-12deg) scale(1);
-            opacity: 0.48;
+            opacity: 0.42;
           }
           50% {
-            transform: rotate(-8deg) scale(1.03);
-            opacity: 0.82;
+            transform: rotate(-10deg) scale(1.018);
+            opacity: 0.72;
           }
+        }
+        @keyframes cutwiseOrbitSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
         }
         @keyframes cutwiseNodePulse {
           0% {
             transform: scale(0.95);
-            opacity: 0.85;
+            opacity: 0.8;
           }
           70% {
             transform: scale(1.45);
@@ -219,18 +311,35 @@ export function AnalyzingView() {
           }
         }
         @keyframes cutwiseBarShimmer {
-          0% {
-            transform: translateX(-100%);
+          0% { transform: translateX(-110%); }
+          100% { transform: translateX(300%); }
+        }
+        @keyframes cutwiseCheckDraw {
+          from { stroke-dashoffset: 18; }
+          to { stroke-dashoffset: 0; }
+        }
+        @keyframes cutwiseTextFade {
+          from {
+            opacity: 0;
+            transform: translateY(2px);
           }
-          100% {
-            transform: translateX(260%);
+          to {
+            opacity: 1;
+            transform: translateY(0);
           }
+        }
+        @keyframes cutwiseReducedPulse {
+          0%, 100% { opacity: 0.7; }
+          50% { opacity: 1; }
         }
         .cutwise-orbit-ring {
-          animation: cutwiseOrbitPulse 3.6s ease-in-out infinite;
+          animation: cutwiseOrbitPulse 4.6s ease-in-out infinite;
+        }
+        .cutwise-orbit-spin {
+          animation: cutwiseOrbitSpin 6.4s linear infinite;
         }
         .cutwise-node-pulse {
-          animation: cutwiseNodePulse 1.6s ease-out infinite;
+          animation: cutwiseNodePulse 1.7s ease-out infinite;
         }
         .cutwise-bar-shimmer {
           background: linear-gradient(
@@ -241,11 +350,26 @@ export function AnalyzingView() {
           );
           animation: cutwiseBarShimmer 1.8s ease-in-out infinite;
         }
+        .cutwise-done-check,
+        .cutwise-node-check {
+          stroke-dasharray: 18;
+          stroke-dashoffset: 0;
+          animation: cutwiseCheckDraw 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .cutwise-text-fade {
+          animation: cutwiseTextFade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
         @media (prefers-reduced-motion: reduce) {
           .cutwise-orbit-ring,
+          .cutwise-orbit-spin,
+          .cutwise-done-check,
+          .cutwise-node-check,
+          .cutwise-text-fade {
+            animation: none !important;
+          }
           .cutwise-node-pulse,
           .cutwise-bar-shimmer {
-            animation: none !important;
+            animation: cutwiseReducedPulse 2.8s ease-in-out infinite !important;
           }
         }
       `}</style>
@@ -258,7 +382,7 @@ export function AnalyzingView() {
           className="relative mx-auto aspect-[1672/941] w-full max-w-[1440px] bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: "url('/analyzing-bg.png')" }}
         >
-          {/* Decorative logo return link */}
+          {/* Decorative wordmark home link */}
           <Link
             href="/"
             aria-label="Back to CUTWISE upload screen"
@@ -268,7 +392,7 @@ export function AnalyzingView() {
             <span className="sr-only">CUTWISE upload screen</span>
           </Link>
 
-          {/* Header nav pills: decorative while analyzing, navigable once completed */}
+          {/* Nav pills: decorative while analyzing, navigable once completed */}
           <div
             style={{
               left: "13.3%",
@@ -298,17 +422,20 @@ export function AnalyzingView() {
             )}
           </div>
 
-          {/* Top-right dynamic status overlay covering baked text */}
+          {/* Top-right dynamic status overlay with crossfade */}
           <div
             style={{
               left: "70.5%",
               top: "1.2%",
               width: "28.0%",
-              height: "4.8%",
+              height: "4.6%",
             }}
-            className="absolute z-10 flex items-center justify-end gap-2 bg-[#FDF7F5] pr-1"
+            className="absolute z-10 flex items-center justify-end gap-2 bg-[#FEF9F7] pr-1 shadow-[0_0_8px_6px_#FEF9F7]"
           >
-            <span className="hidden items-center gap-2 text-[11px] text-text-secondary sm:inline-flex md:text-[13px]">
+            <span
+              key={presentation.topStageText}
+              className="cutwise-text-fade hidden items-center gap-2 text-[11px] text-text-secondary sm:inline-flex md:text-[13px]"
+            >
               <span className="font-medium text-text">
                 {presentation.topStageText}
               </span>
@@ -324,7 +451,7 @@ export function AnalyzingView() {
             </span>
           </div>
 
-          {/* Subtle elliptical orbit ring pulse over central brain illustration */}
+          {/* Brain orbit ring + orbiting dot + trail aligned to tilted cortex ellipse */}
           {isActive ? (
             <div
               aria-hidden="true"
@@ -344,16 +471,31 @@ export function AnalyzingView() {
                   ry="68"
                   fill="none"
                   stroke="#E0483E"
-                  strokeWidth="1.25"
-                  strokeDasharray="6 10"
+                  strokeOpacity="0.18"
+                  strokeWidth="1.1"
                   className="cutwise-orbit-ring"
                   style={{ transformOrigin: "180px 110px" }}
                 />
+                {/* Squashed & tilted orbital coordinates so uniform rotation tracks the exact ellipse */}
+                <g transform="translate(180 110) rotate(-12) scale(1 0.436)">
+                  <g className="cutwise-orbit-spin">
+                    <path
+                      d="M 110 -110 A 156 156 0 0 1 156 0"
+                      fill="none"
+                      stroke="#E0483E"
+                      strokeOpacity="0.45"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="156" cy="0" r="6.5" fill="#E0483E" opacity="0.22" />
+                    <circle cx="156" cy="0" r="3.8" fill="#E0483E" />
+                  </g>
+                </g>
               </svg>
             </div>
           ) : null}
 
-          {/* Dynamic 4-stage rail cream patch over baked nodes/labels */}
+          {/* Dynamic 4-stage rail cream patch with gliding GooseUI marker + connector */}
           <div
             style={{
               left: "13.5%",
@@ -361,23 +503,43 @@ export function AnalyzingView() {
               width: "73.5%",
               height: "11.2%",
             }}
-            className="absolute z-10 flex flex-col justify-center bg-[#FEF6F4] px-2"
+            className="absolute z-10 flex flex-col justify-center bg-[#FEF7F5] px-2 shadow-[0_0_12px_10px_#FEF7F5]"
           >
-            <div className="relative hidden sm:block">
+            <div
+              role="progressbar"
+              aria-label={`Analysis stage rail: ${presentation.topStageText}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={presentation.percent}
+              className="relative hidden sm:block"
+            >
+              {/* Connector track + transform-scaled fill */}
               <div
                 aria-hidden="true"
-                className="absolute top-[9px] right-[12.5%] left-[12.5%] h-[1.5px] bg-[#E2D6CC]"
+                className="absolute top-[9px] right-[12.5%] left-[12.5%] h-[1.5px] overflow-hidden bg-[#E2D6CC]"
               >
                 <div
-                  className="h-full bg-coral transition-[width] duration-300 ease-out motion-reduce:transition-none"
-                  style={{ width: `${connectorFillPct}%` }}
+                  className="h-full w-full origin-left bg-coral transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  style={{ transform: `scaleX(${connectorFillRatio})` }}
                 />
               </div>
 
-              <ol
-                aria-label="Analysis stage rail"
-                className="relative z-10 grid grid-cols-4 items-start"
-              >
+              {/* Gliding GooseUI marker dot moving smoothly to active stage */}
+              {activeIdx >= 0 ? (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    left: `${12.5 + activeIdx * 25}%`,
+                    transform: "translateX(-50%)",
+                  }}
+                  className="pointer-events-none absolute top-0 z-20 flex h-[20px] w-[20px] items-center justify-center rounded-full border-2 border-coral bg-[#FEF6F4] transition-[left] duration-500 ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
+                >
+                  <span className="cutwise-node-pulse absolute inset-[-4px] rounded-full border border-coral/40" />
+                  <span className="h-2 w-2 rounded-full bg-coral" />
+                </span>
+              ) : null}
+
+              <ol className="relative z-10 grid grid-cols-4 items-start">
                 {presentation.nodes.map((node) => {
                   const isActiveNode = node.state === "active";
                   const isDoneNode = node.state === "done";
@@ -387,11 +549,22 @@ export function AnalyzingView() {
                   return (
                     <li
                       key={node.key}
+                      aria-current={isActiveNode ? "step" : undefined}
+                      aria-label={`${node.label}: ${node.state}`}
                       className="flex flex-col items-center gap-2 text-center"
                     >
-                      <RailNodeBadge node={node} />
+                      {isActiveNode && activeIdx >= 0 ? (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-[20px] w-[20px] items-center justify-center"
+                        >
+                          <span className="h-[15px] w-[15px] rounded-full border-[1.5px] border-[#C9BCB2] bg-[#FEF7F5]" />
+                        </span>
+                      ) : (
+                        <RailNodeBadge node={node} />
+                      )}
                       <span
-                        className={`px-1 text-[11px] leading-tight md:text-[13px] ${
+                        className={`px-1 text-[11px] leading-tight transition-colors duration-200 md:text-[13px] ${
                           isActiveNode
                             ? "font-semibold text-text"
                             : isDoneNode
@@ -412,7 +585,7 @@ export function AnalyzingView() {
             </div>
           </div>
 
-          {/* Real progress bar + numeric percentage cream patch covering baked 67% bar */}
+          {/* Real spring scaleX progress bar + rolling percent + completion check */}
           <div
             style={{
               left: "28.5%",
@@ -420,9 +593,9 @@ export function AnalyzingView() {
               width: "44.5%",
               height: "4.6%",
             }}
-            className="absolute z-10 flex items-center bg-[#FDF7F5] px-2"
+            className="absolute z-10 flex items-center bg-[#FDF6F4] px-2 shadow-[0_0_10px_8px_#FDF6F4]"
           >
-            <div className="hidden w-full items-center gap-4 sm:flex">
+            <div className="hidden w-full items-center gap-3.5 sm:flex">
               <div
                 role="progressbar"
                 aria-label="Backend analysis stage progress"
@@ -432,9 +605,9 @@ export function AnalyzingView() {
                 className="relative h-3.5 flex-1 overflow-hidden rounded-full bg-[#F2E7DF] md:h-4"
               >
                 <div
-                  className="relative h-full overflow-hidden rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  className="relative h-full w-full origin-left overflow-hidden rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
                   style={{
-                    width: `${presentation.percent}%`,
+                    transform: `scaleX(${barScale})`,
                     background: isFailed
                       ? "#C93535"
                       : "linear-gradient(90deg, #FFA285 0%, #E0483E 100%)",
@@ -448,23 +621,32 @@ export function AnalyzingView() {
                   ) : null}
                 </div>
               </div>
-              <span className="min-w-[3.2ch] font-mono text-[13px] font-medium tabular-nums text-text md:text-[15px]">
-                {presentation.percent}%
+
+              <span className="inline-flex min-w-[4.6ch] items-center gap-1.5 font-mono text-[13px] font-medium tabular-nums text-text md:text-[15px]">
+                {isCompleted ? <DoneCheckMark /> : null}
+                <RollingPercent
+                  value={presentation.percent}
+                  reducedMotion={reducedMotion}
+                />
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Readable mobile rail & progress (<640px) + error / completion fallback actions */}
+      {/* Responsive mobile rail & bar (<640px) + failure/completion controls */}
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5 sm:py-4">
-        <div className="flex flex-col gap-4 sm:hidden">
+        <div className="flex flex-col gap-3.5 sm:hidden">
           <div className="flex items-center justify-between gap-2 text-[13px]">
-            <span className="font-medium text-text">
+            <span className="cutwise-text-fade font-medium text-text" key={presentation.topStageText}>
               {presentation.topStageText}
             </span>
-            <span className="font-mono font-semibold tabular-nums text-text">
-              {presentation.percent}%
+            <span className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums text-text">
+              {isCompleted ? <DoneCheckMark /> : null}
+              <RollingPercent
+                value={presentation.percent}
+                reducedMotion={reducedMotion}
+              />
             </span>
           </div>
 
@@ -477,9 +659,9 @@ export function AnalyzingView() {
             className="h-3 w-full overflow-hidden rounded-full bg-[#F2E7DF]"
           >
             <div
-              className="h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none"
+              className="h-full w-full origin-left rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none"
               style={{
-                width: `${presentation.percent}%`,
+                transform: `scaleX(${barScale})`,
                 background: isFailed
                   ? "#C93535"
                   : "linear-gradient(90deg, #FFA285 0%, #E0483E 100%)",
@@ -489,10 +671,14 @@ export function AnalyzingView() {
 
           <ol
             aria-label="Mobile analysis stages"
-            className="flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-3"
+            className="flex flex-col gap-3 border-t border-[var(--hairline)] pt-3.5"
           >
             {presentation.nodes.map((node) => (
-              <li key={node.key} className="flex items-center gap-3 text-[13px]">
+              <li
+                key={node.key}
+                aria-current={node.state === "active" ? "step" : undefined}
+                className="flex items-center gap-3 text-[13px]"
+              >
                 <RailNodeBadge node={node} />
                 <span
                   className={
@@ -523,7 +709,7 @@ export function AnalyzingView() {
               </span>
               <Link
                 href="/"
-                className="font-medium text-coral underline hover:text-coral-hover"
+                className="font-medium text-coral underline focus-visible:outline-2 focus-visible:outline-neg hover:text-coral-hover"
               >
                 Back to upload
               </Link>
@@ -546,13 +732,13 @@ export function AnalyzingView() {
               <button
                 type="button"
                 onClick={() => void fetchLatestStatus()}
-                className="rounded-full border border-[var(--border)] bg-surface-1 px-4 py-1.5 text-[12.5px] font-medium text-text hover:border-text/45"
+                className="rounded-full border border-[var(--border)] bg-surface-1 px-4 py-1.5 text-[12.5px] font-medium text-text focus-visible:outline-2 focus-visible:outline-neg hover:border-text/45"
               >
                 Retry status
               </button>
               <Link
                 href="/"
-                className="rounded-full bg-coral px-4 py-1.5 text-[12.5px] font-semibold text-surface-1 hover:bg-coral-hover"
+                className="rounded-full bg-coral px-4 py-1.5 text-[12.5px] font-semibold text-surface-1 focus-visible:outline-2 focus-visible:outline-neg hover:bg-coral-hover"
               >
                 Try another file
               </Link>
@@ -567,11 +753,11 @@ export function AnalyzingView() {
         ) : null}
 
         {isCompleted ? (
-          <div className="flex items-center justify-center gap-4 text-[13px] text-text-secondary">
+          <div className="cutwise-text-fade flex items-center justify-center gap-4 text-[13px] text-text-secondary">
             <span>Workspace ready — opening automatically…</span>
             <Link
               href={`/jobs/${encodeURIComponent(jobId)}`}
-              className="font-medium text-coral underline hover:text-coral-hover"
+              className="font-medium text-coral underline focus-visible:outline-2 focus-visible:outline-neg hover:text-coral-hover"
             >
               Open workspace now
             </Link>

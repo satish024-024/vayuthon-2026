@@ -8,6 +8,7 @@ import { BrainViewer } from "@/components/workspace/BrainViewer";
 import { MomentPanel } from "@/components/workspace/MomentPanel";
 import { Timeline } from "@/components/workspace/Timeline";
 import { VideoPanel } from "@/components/workspace/VideoPanel";
+import { WorkspaceSkeleton } from "@/components/workspace/WorkspaceSkeleton";
 import { useJob } from "@/lib/job-context";
 import {
   getPlayheadState,
@@ -181,9 +182,7 @@ function WorkspaceContent() {
 
 export default function JobWorkspacePage() {
   return (
-    <Suspense
-      fallback={<div className="p-6 text-text-secondary">Loading...</div>}
-    >
+    <Suspense fallback={<WorkspaceSkeleton />}>
       <WorkspaceContent />
     </Suspense>
   );

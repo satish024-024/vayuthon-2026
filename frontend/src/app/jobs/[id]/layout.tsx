@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { OriginMenu, type OriginMenuItem } from "@/components/shared/OriginMenu";
+import { WorkspaceSkeleton } from "@/components/workspace/WorkspaceSkeleton";
 import { COPY } from "@/lib/copy";
 import { JobProvider, useJob } from "@/lib/job-context";
 import { getTime } from "@/lib/playback";
@@ -110,12 +111,14 @@ function JobShell({ children }: { children: ReactNode }) {
     [base, copiedNote, reload, router]
   );
 
+  const isWorkspaceRoute = pathname === base;
+  const isAnalyzingRoute = pathname === `${base}/analyzing`;
+  if (isAnalyzingRoute) {
+    return <>{children}</>;
+  }
+
   if (loading && !analysis) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-bg p-6 text-[14px] text-text-secondary">
-        Loading job {jobId}...
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
 
   if (error) {
@@ -144,12 +147,6 @@ function JobShell({ children }: { children: ReactNode }) {
         </div>
       </div>
     );
-  }
-
-  const isWorkspaceRoute = pathname === base;
-  const isAnalyzingRoute = pathname === `${base}/analyzing`;
-  if (isAnalyzingRoute) {
-    return <>{children}</>;
   }
   const neuralStatus = analysis?.neural.status ?? "unavailable";
   const neuralTextClass =

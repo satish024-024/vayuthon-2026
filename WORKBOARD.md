@@ -2,4 +2,12 @@
 
 | Task | Owner | Files | Status |
 |------|-------|-------|--------|
-| Repo setup | Luffy | all | done |
+| TRIBE proof (Step 2) | Luffy+Colab | docs/TRIBE_PROOF.md | done, artifacts in Drive CUTWISE/tribe-proof |
+| rea-video proof (Step 3) | Luffy | docs/REA_VIDEO_PROOF.md | done, 10 shots |
+| Analysis contract (Step 4) | Luffy | docs/ANALYSIS_CONTRACT.md, contract/ | done |
+| Backend (Step 5) | Luffy subagent | backend/, tests/ | done, 11 tests + E2E smoke |
+| Team plan + skills install | Luffy | docs/TEAM_PLAN.md, .kiro/skills, .agents/skills | done |
+| Sonnet architecture pass + prompts | Kiro Sonnet 5.5 | docs/FRONTEND_PLAN.md | in progress |
+| Frontend workspace (Step 6) | agy (Gemini) + Haiku | frontend/ | pending Sonnet plan |
+| Same-video TRIBE job | Colab | data/jobs demo | pending |
+| Kaggle backup | Luffy | — | parked by Satish 16 Dec |

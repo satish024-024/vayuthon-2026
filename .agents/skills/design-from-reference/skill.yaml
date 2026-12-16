@@ -1,0 +1,10 @@
+name: local_design_from_reference
+title: Local design from reference
+description: 'Build UI from the user''s mockup image: extract design tokens, map regions to existing components, implement, compare at 390px and 1280px.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true

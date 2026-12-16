@@ -1,0 +1,10 @@
+name: local_review_diff
+title: Local review diff
+description: 'Review an implementation diff against its task brief. Use after agy or a sub-agent finishes implementing: check scope, unintended files, tests, mobile/desktop, then give a verdict.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true

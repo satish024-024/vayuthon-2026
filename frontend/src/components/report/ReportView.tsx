@@ -14,7 +14,7 @@ const BrainSnapshot = dynamic(
 import { RecommendationCard } from "@/components/shared/RecommendationCard";
 import { ScienceNote } from "@/components/shared/ScienceNote";
 import { Stat } from "@/components/shared/Stat";
-import { API_BASE } from "@/lib/api";
+import { keyframeUrl } from "@/lib/api";
 import { COPY } from "@/lib/copy";
 import { useJob } from "@/lib/job-context";
 import { fmtTime, timestepAt, xScale } from "@/lib/timeline";
@@ -23,11 +23,6 @@ import "../../app/jobs/[id]/report/print.css";
 
 const SNAPSHOT_LIMIT = 5;
 const GRAPH = { w: 720, h: 160, padL: 56, padR: 12, padT: 24, padB: 24 };
-
-/** Backend serves keyframes per shot id; the raw file path is not public. */
-function shotKeyframeUrl(jobId: string, shotId: string): string {
-  return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/shots/${encodeURIComponent(shotId)}/keyframe`;
-}
 
 function NotAvailable({ reason }: { reason: string }) {
   return <EmptyState title="Not available" reason={reason} />;
@@ -60,7 +55,15 @@ function formatNumber(value: number, digits: number): string {
   return Number.isFinite(value) ? value.toFixed(digits) : "n/a";
 }
 
-function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
+function ShotTable({
+  shots,
+  jobId,
+  offlineDemo,
+}: {
+  shots: Shot[];
+  jobId: string;
+  offlineDemo: boolean;
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] border-collapse text-[12px]">
@@ -86,7 +89,7 @@ function ShotTable({ shots, jobId }: { shots: Shot[]; jobId: string }) {
                 {shot.keyframe ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={shotKeyframeUrl(jobId, shot.id)}
+                    src={keyframeUrl(jobId, shot.id, offlineDemo)}
                     alt={`Keyframe for ${shot.id}`}
                     width={96}
                     height={54}
@@ -239,7 +242,7 @@ function StaticGraph({
 }
 
 export function ReportView() {
-  const { jobId, analysis, signal, recommendations, loading, error } = useJob();
+  const { jobId, analysis, signal, recommendations, loading, error, isOfflineDemo } = useJob();
   const [generatedAt, setGeneratedAt] = useState<string | null>(null);
 
   useEffect(() => {
@@ -299,7 +302,7 @@ export function ReportView() {
             <h1 className="type-display text-text">NeuroScene AI analysis report</h1>
             {video.is_demo_precomputed ? (
               <span className="text-[12px] text-text-secondary">
-                {COPY.demoBadge}
+                {isOfflineDemo ? COPY.offlineDemoBadge : COPY.demoBadge}
               </span>
             ) : null}
           </div>
@@ -382,7 +385,7 @@ export function ReportView() {
         {shots.length === 0 ? (
           <NotAvailable reason="analysis.json contains no shots." />
         ) : (
-          <ShotTable shots={shots} jobId={jobId} />
+          <ShotTable shots={shots} jobId={jobId} offlineDemo={isOfflineDemo} />
         )}
       </Section>
 

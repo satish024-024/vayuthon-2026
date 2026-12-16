@@ -18,7 +18,7 @@ type GeneratorOutcome =
   | { kind: "failed"; message: string; validationErrors?: string[] };
 
 export function ExperimentsView() {
-  const { jobId, analysis, recommendations, loading, reload } = useJob();
+  const { jobId, analysis, recommendations, loading, isOfflineDemo, reload } = useJob();
   const [phase, setPhase] = useState<GeneratePhase>("idle");
   const [generatedCount, setGeneratedCount] = useState(0);
   const [localRecs, setLocalRecs] = useState<{
@@ -75,7 +75,7 @@ export function ExperimentsView() {
   const base = `/jobs/${encodeURIComponent(jobId)}`;
   const status = analysis?.status ?? "unknown";
   const isAudioOnly = analysis?.stimulus?.kind === "audio";
-  const canGenerate = status === "completed" && !isAudioOnly;
+  const canGenerate = status === "completed" && !isAudioOnly && !isOfflineDemo;
 
   async function handleGenerate() {
     if (!canGenerate || phase === "generating") return;
@@ -185,6 +185,10 @@ export function ExperimentsView() {
               void handleGenerate();
             }}
           />
+        ) : isOfflineDemo ? (
+          <span className="text-[12px] text-text-muted">
+            {COPY.offlineDemoBadge} · live generation requires backend
+          </span>
         ) : null}
       </header>
 

@@ -63,7 +63,7 @@ function ShotKeyframeThumb({
 }
 
 export function ShotsView() {
-  const { jobId, analysis, signal, loading, error } = useJob();
+  const { jobId, analysis, signal, loading, error, isOfflineDemo } = useJob();
 
   const hasSignal = Boolean(signal && signal.series.length > 0);
 
@@ -214,7 +214,12 @@ export function ShotsView() {
       )}
 
       {/* Smooth horizontal keyframe slider above editorial rows */}
-      <ShotsStrip shots={shots} jobId={jobId} shotMeans={shotMeans} />
+      <ShotsStrip
+        shots={shots}
+        jobId={jobId}
+        shotMeans={shotMeans}
+        offlineDemo={isOfflineDemo}
+      />
 
       {/* Desktop editorial table */}
       <div className="hidden md:block">
@@ -260,7 +265,7 @@ export function ShotsView() {
                     <td className="py-2.5 pr-4 align-middle">
                       <Link href={href} className="block w-28">
                         <ShotKeyframeThumb
-                          src={shot.keyframe ? keyframeUrl(jobId, shot.id) : ""}
+                          src={shot.keyframe ? keyframeUrl(jobId, shot.id, isOfflineDemo) : ""}
                           alt={`Shot ${shot.index} keyframe`}
                           className="aspect-video w-28 rounded-[10px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)] transition-all duration-120 group-hover:scale-[1.03] group-hover:ring-coral/70 motion-reduce:transform-none"
                         />
@@ -341,7 +346,7 @@ export function ShotsView() {
               >
                 <div className="flex items-start gap-3">
                   <ShotKeyframeThumb
-                    src={shot.keyframe ? keyframeUrl(jobId, shot.id) : ""}
+                    src={shot.keyframe ? keyframeUrl(jobId, shot.id, isOfflineDemo) : ""}
                     alt={`Shot ${shot.index} keyframe`}
                     className="aspect-video w-24 shrink-0 rounded-[8px] bg-surface-2 object-cover ring-1 ring-[var(--hairline)]"
                   />

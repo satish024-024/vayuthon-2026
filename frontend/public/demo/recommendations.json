@@ -1,0 +1,75 @@
+[
+ {
+  "start_time": 8.667,
+  "end_time": 13.917,
+  "observation": "Transition from code render to ai_video coincides with rising predicted neural response metrics.",
+  "visual_evidence": [
+   "Keyframe presence verified in shots 3 through 5."
+  ],
+  "shot_evidence": [
+   "shot_003 8.667-12.042s code_render (rea-video)",
+   "shot_004 12.042-13.917s ai_video (rea-video)"
+  ],
+  "neural_signal_evidence": [
+   "timestep 10 mean_response 0.0994 p90_abs_response 0.30311",
+   "timestep 12 mean_response 0.13772 p90_abs_response 0.36176"
+  ],
+  "possible_interpretation": "The structural change across code_render and ai_video production labels corresponds temporally with elevated predicted neural response metrics on the fsaverage5 surface.",
+  "suggested_edit": "Trim or extend shot_004 (12.042-13.917s) to test if altering transition timing modifies the modeled cortical response profile. Viewer testing is required to validate any actual perceptual or cognitive impact.",
+  "confidence": "moderate",
+  "limitations": [
+   "Predicted fMRI response from TRIBE v2 average-subject model; not a live brain scan or individual viewer measurement.",
+   "Hemodynamic offset handling is unverified ('none-verified' offset_applied_by).",
+   "Viewer testing is required; signal variation does not imply attention or engagement."
+  ]
+ },
+ {
+  "start_time": 25.875,
+  "end_time": 32.25,
+  "observation": "Sustained high values in mean absolute response and p90 absolute response during cg_3d and ai_video segments.",
+  "visual_evidence": [
+   "Keyframe presence verified for shots 13 through 15."
+  ],
+  "shot_evidence": [
+   "shot_013 25.875-27.417s cg_3d (rea-video)",
+   "shot_014 27.417-28.417s ai_video (rea-video)",
+   "shot_015 28.417-32.25s ai_video (rea-video)"
+  ],
+  "neural_signal_evidence": [
+   "timestep 26 mean_response 0.17901 p90_abs_response 0.48747",
+   "timestep 28 mean_response 0.19348 p90_abs_response 0.52287",
+   "timestep 30 mean_response 0.19176 p90_abs_response 0.54401"
+  ],
+  "possible_interpretation": "The sequence of cg_3d and ai_video production labels maps to high predicted neural response amplitudes across the fsaverage5 cortical mesh.",
+  "suggested_edit": "Shorten the duration of shot_015 (28.417-32.25s) to evaluate whether tighter pacing affects the peak predicted response. Viewer testing is required to confirm perceptual differences.",
+  "confidence": "moderate",
+  "limitations": [
+   "Predicted fMRI response from TRIBE v2 average-subject model; not a live brain scan or individual viewer measurement.",
+   "Hemodynamic offset handling is unverified ('none-verified' offset_applied_by).",
+   "Viewer testing is required; signal variation does not imply attention or engagement."
+  ]
+ },
+ {
+  "start_time": 32.667,
+  "end_time": 52.208,
+  "observation": "Extended code_render segment exhibiting a late rise in variability and peak absolute responses near the video end.",
+  "visual_evidence": [
+   "Keyframe presence verified for shot 17."
+  ],
+  "shot_evidence": [
+   "shot_017 32.667-52.208s code_render (rea-video)"
+  ],
+  "neural_signal_evidence": [
+   "timestep 48 mean_abs_response 0.20069 vertex_std 0.26853",
+   "timestep 52 mean_abs_response 0.24684 vertex_std 0.34162"
+  ],
+  "possible_interpretation": "The long duration of shot_017 coincides with an increase in vertex standard deviation and mean absolute response toward the conclusion of the video.",
+  "suggested_edit": "Introduce a cut or alternative visual transition within shot_017 (32.667-52.208s) to test if breaking up the long code_render sequence modifies the predicted neural trajectory. Viewer testing is required to validate.",
+  "confidence": "moderate",
+  "limitations": [
+   "Predicted fMRI response from TRIBE v2 average-subject model; not a live brain scan or individual viewer measurement.",
+   "Hemodynamic offset handling is unverified ('none-verified' offset_applied_by).",
+   "Viewer testing is required; signal variation does not imply attention or engagement."
+  ]
+ }
+]

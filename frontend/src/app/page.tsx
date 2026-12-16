@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { listJobs, ApiError } from "@/lib/api";
 import { COPY } from "@/lib/copy";
+import { STATIC_DEMO_JOB_ITEM } from "@/lib/static-demo";
 import type { JobListItem } from "@/lib/types";
 import { HeroLanding } from "@/components/home/HeroLanding";
 import { JobList } from "@/components/home/JobList";
@@ -35,13 +36,16 @@ export default function HomePage() {
     void loadJobs();
   }, [loadJobs]);
 
-  const sampleJob = useMemo(
+  const liveSample = useMemo(
     () =>
       jobs.find(
         (j) => j.is_demo_precomputed && j.neural_status === "completed"
       ) ?? null,
     [jobs]
   );
+
+  const isOfflineSample = Boolean(error && !liveSample);
+  const sampleJob = liveSample ?? (isOfflineSample ? STATIC_DEMO_JOB_ITEM : null);
 
   const jumpToUpload = useCallback(() => {
     const el = uploadStageRef.current;
@@ -89,7 +93,7 @@ export default function HomePage() {
               <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-baseline gap-2.5">
                   <span className="text-[14px] font-semibold text-text">
-                    {COPY.demoBadge}
+                    {isOfflineSample ? COPY.offlineDemoBadge : COPY.demoBadge}
                   </span>
                   <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
                     {sampleJob.job_id}

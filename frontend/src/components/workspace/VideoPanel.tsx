@@ -39,7 +39,7 @@ const CONTROL_CLASS =
   "ui-squash h-8 min-w-8 rounded-full border border-[var(--hairline)] bg-surface-2 px-3 font-mono text-[12px] tabular-nums text-text hover:border-[var(--border)] hover:bg-surface-1 disabled:text-text-muted";
 
 export function VideoPanel() {
-  const { jobId, analysis } = useJob();
+  const { jobId, analysis, isOfflineDemo } = useJob();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [rate, setRate] = useState<number>(1);
   const [failure, setFailure] = useState<LoadFailure | null>(null);
@@ -62,7 +62,7 @@ export function VideoPanel() {
     const target = jobId;
     const mediaCode = el.error?.code ?? null;
     try {
-      const res = await fetch(videoUrl(target), {
+      const res = await fetch(videoUrl(target, isOfflineDemo), {
         headers: { Range: "bytes=0-0" },
       });
       void res.body?.cancel();
@@ -147,8 +147,8 @@ export function VideoPanel() {
           >
             <video
               ref={videoRef}
-              key={jobId}
-              src={videoUrl(jobId)}
+              key={`${jobId}-${isOfflineDemo ? "offline" : "live"}`}
+              src={videoUrl(jobId, isOfflineDemo)}
               preload="metadata"
               playsInline
               aria-label="Source video player"
@@ -297,7 +297,7 @@ export function VideoPanel() {
       {video.is_demo_precomputed ? (
         <p className="flex items-center gap-1.5 text-[11.5px] text-text-muted">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ok" />
-          <span>{COPY.demoBadge}</span>
+          <span>{isOfflineDemo ? COPY.offlineDemoBadge : COPY.demoBadge}</span>
         </p>
       ) : null}
     </section>

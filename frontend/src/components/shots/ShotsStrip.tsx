@@ -25,10 +25,12 @@ export function ShotsStrip({
   shots,
   jobId,
   shotMeans,
+  offlineDemo = false,
 }: {
   shots: Shot[];
   jobId: string;
   shotMeans: Map<string, number | null>;
+  offlineDemo?: boolean;
 }) {
   const router = useRouter();
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -219,7 +221,7 @@ export function ShotsStrip({
                 {shot.keyframe ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={keyframeUrl(jobId, shot.id)}
+                    src={keyframeUrl(jobId, shot.id, offlineDemo)}
                     alt={`Shot ${shot.index} keyframe`}
                     draggable={false}
                     className="h-full w-full object-cover transition-transform duration-120 group-hover:scale-[1.03] motion-reduce:transform-none"

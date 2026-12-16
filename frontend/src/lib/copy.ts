@@ -13,6 +13,7 @@ export const COPY = {
   vertexStripLabel: "Vertex-index order, not anatomical",
   unitText: "model output units as returned by TRIBE v2 (not calibrated BOLD %)",
   demoBadge: "Precomputed analysis",
+  offlineDemoBadge: "Precomputed genuine sample — backend offline demo",
   noAudioTribeNote:
     "No audio track in the source video. The TRIBE v2 audio modality input is absent for this job.",
   offsetNotes: {

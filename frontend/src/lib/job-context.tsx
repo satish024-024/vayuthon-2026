@@ -20,6 +20,13 @@ import {
 } from "./api";
 import { COPY } from "./copy";
 import { loadCorticalMesh, loadSulcalDepth } from "./mesh";
+import {
+  isStaticDemoJob,
+  loadStaticDemoAnalysis,
+  loadStaticDemoRecommendations,
+  loadStaticDemoSignal,
+  loadStaticDemoVertices,
+} from "./static-demo";
 import type { Analysis, Recommendation, SignalSummary } from "./types";
 
 export type VerticesState =
@@ -36,6 +43,7 @@ export interface JobContextValue {
   loading: boolean;
   error: { status: number; message: string } | null;
   verticesState: VerticesState;
+  isOfflineDemo: boolean;
   ensureVertices: () => void;
   reload: () => void;
 }
@@ -59,6 +67,7 @@ export function JobProvider({
   const [verticesState, setVerticesState] = useState<VerticesState>({
     status: "idle",
   });
+  const [isOfflineDemo, setIsOfflineDemo] = useState(false);
   const verticesStartedRef = useRef(false);
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -70,6 +79,7 @@ export function JobProvider({
     let cancelled = false;
     verticesStartedRef.current = false;
     setVerticesState({ status: "idle" });
+    setIsOfflineDemo(false);
     setLoading(true);
     setError(null);
 
@@ -77,6 +87,7 @@ export function JobProvider({
       try {
         const data = await getAnalysis(jobId);
         if (cancelled) return;
+        setIsOfflineDemo(false);
         setAnalysis(data);
 
         if (data.status === "completed") {
@@ -102,6 +113,29 @@ export function JobProvider({
         setLoading(false);
       } catch (err) {
         if (cancelled) return;
+        const backendUnreachable =
+          !(err instanceof ApiError) || err.status === 0 || err.status >= 500;
+        if (backendUnreachable && isStaticDemoJob(jobId)) {
+          try {
+            const [demoAnalysis, demoRecs, demoSignal] = await Promise.all([
+              loadStaticDemoAnalysis(),
+              loadStaticDemoRecommendations(),
+              loadStaticDemoSignal(),
+            ]);
+            if (cancelled) return;
+            void loadCorticalMesh("pial").catch(() => undefined);
+            void loadSulcalDepth().catch(() => undefined);
+            void loadCorticalMesh("inflated").catch(() => undefined);
+            setIsOfflineDemo(true);
+            setAnalysis(demoAnalysis);
+            setRecommendations(demoRecs);
+            setSignal(demoSignal);
+            setLoading(false);
+            return;
+          } catch {
+            // Fall through to honest error if static demo bundle also missing
+          }
+        }
         if (err instanceof ApiError) {
           setError({ status: err.status, message: err.message });
         } else {
@@ -163,7 +197,11 @@ export function JobProvider({
     verticesStartedRef.current = true;
     setVerticesState({ status: "loading" });
 
-    getVertices(jobId)
+    const verticesPromise = isOfflineDemo
+      ? loadStaticDemoVertices()
+      : getVertices(jobId);
+
+    verticesPromise
       .then((res) => {
         const expectedLen = analysis.neural.timesteps.length * 20484;
         if (res.data.length !== expectedLen) {
@@ -199,7 +237,7 @@ export function JobProvider({
               : "Failed to load vertex predictions.",
         });
       });
-  }, [analysis, jobId]);
+  }, [analysis, isOfflineDemo, jobId]);
 
   const value = useMemo<JobContextValue>(
     () => ({
@@ -210,6 +248,7 @@ export function JobProvider({
       loading,
       error,
       verticesState,
+      isOfflineDemo,
       ensureVertices,
       reload,
     }),
@@ -221,6 +260,7 @@ export function JobProvider({
       loading,
       error,
       verticesState,
+      isOfflineDemo,
       ensureVertices,
       reload,
     ]

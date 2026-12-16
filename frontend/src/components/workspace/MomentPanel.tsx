@@ -62,7 +62,15 @@ function Keyframe({ src, alt }: { src: string | null; alt: string }) {
   );
 }
 
-function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
+function ShotSection({
+  shot,
+  jobId,
+  offlineDemo,
+}: {
+  shot: Shot | null;
+  jobId: string;
+  offlineDemo: boolean;
+}) {
   if (!shot) {
     return (
       <EmptyState reason="No shot covers this time. The analysis has no shots, or the time is outside the video." />
@@ -72,7 +80,7 @@ function ShotSection({ shot, jobId }: { shot: Shot | null; jobId: string }) {
     <div className="flex flex-col gap-2.5">
       <Keyframe
         key={shot.id}
-        src={shot.keyframe ? keyframeUrl(jobId, shot.id) : null}
+        src={shot.keyframe ? keyframeUrl(jobId, shot.id, offlineDemo) : null}
         alt={`Keyframe for ${shot.id}`}
       />
       <dl className="flex flex-col">
@@ -151,7 +159,15 @@ function SignalSection({
 }
 
 export function MomentPanel() {
-  const { jobId, analysis, signal, recommendations, loading, error } = useJob();
+  const {
+    jobId,
+    analysis,
+    signal,
+    recommendations,
+    loading,
+    error,
+    isOfflineDemo,
+  } = useJob();
   const time = usePlayhead((s) => s.time);
 
   if (loading && !analysis) {
@@ -234,7 +250,7 @@ export function MomentPanel() {
       </Section>
 
       <Section title="Shot">
-        <ShotSection shot={shot} jobId={jobId} />
+        <ShotSection shot={shot} jobId={jobId} offlineDemo={isOfflineDemo} />
       </Section>
 
       <Section title="Signal summary">

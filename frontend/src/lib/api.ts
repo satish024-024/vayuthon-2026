@@ -196,7 +196,10 @@ export async function uploadVideo(file: File): Promise<{ job_id: string }> {
   });
 }
 
-export function videoUrl(jobId: string): string {
+import { staticDemoKeyframeUrl, staticDemoVideoUrl } from "./static-demo";
+
+export function videoUrl(jobId: string, offlineDemo = false): string {
+  if (offlineDemo) return staticDemoVideoUrl();
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/video`;
 }
 
@@ -204,6 +207,11 @@ export function audioUrl(jobId: string): string {
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/audio`;
 }
 
-export function keyframeUrl(jobId: string, shotId: string): string {
+export function keyframeUrl(
+  jobId: string,
+  shotId: string,
+  offlineDemo = false
+): string {
+  if (offlineDemo) return staticDemoKeyframeUrl(shotId);
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/shots/${encodeURIComponent(shotId)}/keyframe`;
 }

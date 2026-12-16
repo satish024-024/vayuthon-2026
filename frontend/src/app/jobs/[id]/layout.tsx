@@ -25,7 +25,7 @@ interface TabGeometry {
 }
 
 function JobShell({ children }: { children: ReactNode }) {
-  const { jobId, analysis, loading, error, reload } = useJob();
+  const { jobId, analysis, loading, error, isOfflineDemo, reload } = useJob();
   const pathname = usePathname();
   const router = useRouter();
   const base = `/jobs/${encodeURIComponent(jobId)}`;
@@ -232,7 +232,7 @@ function JobShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             {analysis?.video.is_demo_precomputed && (
               <span className="hidden text-[12px] text-text-muted md:inline">
-                {COPY.demoBadge}
+                {isOfflineDemo ? COPY.offlineDemoBadge : COPY.demoBadge}
               </span>
             )}
             <span className="hidden font-mono text-[12px] tabular-nums text-text-muted lg:inline">

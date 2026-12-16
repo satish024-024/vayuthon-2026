@@ -176,7 +176,7 @@ function computeYRange(
 }
 
 export function Timeline() {
-  const { jobId, analysis, signal, recommendations } = useJob();
+  const { jobId, analysis, signal, recommendations, isOfflineDemo } = useJob();
   const [metric, setMetric] = useState<SignalMetricKey>("mean_abs_response");
   const [hoveredShotId, setHoveredShotId] = useState<string | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{
@@ -672,7 +672,7 @@ export function Timeline() {
               {hoverInfo.shot?.keyframe ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={keyframeUrl(jobId, hoverInfo.shot.id)}
+                  src={keyframeUrl(jobId, hoverInfo.shot.id, isOfflineDemo)}
                   alt=""
                   className="h-6 w-10 shrink-0 rounded-[4px] border border-[var(--hairline)] object-cover"
                 />

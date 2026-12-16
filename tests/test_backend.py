@@ -340,13 +340,19 @@ def test_import_tribe_rejects_nonfinite_and_tribe_api_url_hook(tmp_path, monkeyp
         check=True, capture_output=True,
     )
     monkeypatch.setenv("TRIBE_API_URL", "http://tribe.local/infer")
-    monkeypatch.setattr(core.httpx, "post", lambda *a, **k: FakeResp())
+    monkeypatch.setenv("TRIBE_API_TOKEN", "test-token")
+    seen_headers = {}
+    def fake_post(*a, **k):
+        seen_headers.update(k.get("headers") or {})
+        return FakeResp()
+    monkeypatch.setattr(core.httpx, "post", fake_post)
 
     core.job_dir("triok").mkdir(parents=True)
     (core.job_dir("triok") / "source_video.mp4").write_bytes(mp4_path.read_bytes())
     core.save_analysis("triok", core.new_analysis("triok"))
     core.run_tribe_inference("triok", core.job_dir("triok") / "source_video.mp4")
 
+    assert seen_headers.get("X-Tribe-Token") == "test-token"
     st = TestClient(app).get("/jobs/triok").json()
     assert st["neural_status"] == "completed"
     assert st["neural_configured"] is True

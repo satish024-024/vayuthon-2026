@@ -11,3 +11,5 @@
 - Setting `TRIBE_API_URL` (and optional `TRIBE_API_TIMEOUT_S`, default `120`) in the backend environment lets `backend.core.run_tribe_inference` automatically POST `source_video.mp4` (`multipart/form-data`: `job_id`, `video`) after shot detection.
 - Expected JSON response (`HTTP 200`): `{"predictions_npz_b64": "<base64 .npz>", "segments": [{"index": 0, "start": 0.0, "end": 1.0}, ...], "inference_metadata": {...}}`.
 - `backend.core.import_tribe` validates exact shape `(T, 20484)`, finite values (rejects `NaN`/`Inf`), and matching segment count before setting `neural.status = "completed"`. If `TRIBE_API_URL` is unset, unreachable, or invalid, neural stays honestly `"unavailable"`.
+
+- Server side: `colab/tribe_server.ipynb` implements this contract (FastAPI `/infer`, token header, cloudflared tunnel, prints backend env lines). Contract tested locally 16 Dec with a stub model; a real Colab GPU run is still pending.

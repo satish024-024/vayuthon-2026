@@ -481,11 +481,16 @@ def run_tribe_inference(job_id: str, video_path: Path) -> None:
     timeout_s = float(os.environ.get("TRIBE_API_TIMEOUT_S", "120"))
     try:
         set_status(job_id, "running_tribe")
+        headers = {}
+        tribe_token = os.environ.get("TRIBE_API_TOKEN", "").strip()
+        if tribe_token:
+            headers["X-Tribe-Token"] = tribe_token
         with video_path.open("rb") as fh:
             resp = httpx.post(
                 tribe_url,
                 data={"job_id": job_id},
                 files={"video": (video_path.name, fh, "video/mp4")},
+                headers=headers,
                 timeout=timeout_s,
             )
         if resp.status_code >= 400:

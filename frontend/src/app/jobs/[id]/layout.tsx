@@ -54,22 +54,23 @@ function JobShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const isWorkspaceRoute = pathname === base;
   const neuralStatus = analysis?.neural.status ?? "unavailable";
-  const neuralBadgeClass =
+  const neuralDotClass =
     neuralStatus === "completed"
-      ? "border-ok text-ok"
+      ? "bg-ok"
       : neuralStatus === "failed"
-        ? "border-danger text-danger"
-        : "border-border text-text-muted";
+        ? "bg-danger"
+        : "bg-text-muted";
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-text">
-      <header className="border-b border-border bg-surface-1 px-4 py-2">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
+      <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-bg/90 backdrop-blur-md print:hidden">
+        <div className="mx-auto flex h-11 max-w-[1680px] items-center justify-between gap-4 px-3 lg:px-5">
+          <div className="flex items-center gap-5">
             <Link
               href="/"
-              className="font-mono text-xs font-semibold tracking-wider text-text hover:text-accent"
+              className="ui-press font-mono text-[12px] font-semibold tracking-[0.12em] text-text hover:text-accent"
             >
               CUTWISE
             </Link>
@@ -83,37 +84,50 @@ function JobShell({ children }: { children: ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`rounded-[var(--radius)] px-2.5 py-1 text-xs transition-colors ${
+                    aria-current={active ? "page" : undefined}
+                    className={`ui-press relative rounded-[var(--radius)] px-2.5 py-1 text-[12px] font-medium ${
                       active
-                        ? "border border-accent bg-accent-dim text-text"
-                        : "border border-transparent text-text-muted hover:bg-surface-2 hover:text-text"
+                        ? "bg-surface-2 text-text"
+                        : "text-text-muted hover:bg-surface-1 hover:text-text"
                     }`}
                   >
                     {item.label}
+                    {active ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-2.5 -bottom-[9px] h-[2px] rounded-full bg-accent"
+                      />
+                    ) : null}
                   </Link>
                 );
               })}
             </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs text-text-muted tabular-nums">
-              {jobId}
-            </span>
+          <div className="hidden items-center gap-3 sm:flex">
             {analysis?.video.is_demo_precomputed && (
-              <span className="rounded-[var(--radius)] border border-accent bg-accent-dim px-2 py-0.5 text-[11px] text-text">
+              <span className="rounded-[var(--radius)] bg-surface-1 px-2 py-0.5 text-[11px] text-text-muted">
                 {COPY.demoBadge}
               </span>
             )}
-            <span
-              className={`rounded-[var(--radius)] border px-2 py-0.5 font-mono text-[11px] ${neuralBadgeClass}`}
-            >
-              neural: {neuralStatus}
+            <span className="font-mono text-[12px] text-text-muted tabular-nums">
+              {jobId}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-text-muted tabular-nums">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${neuralDotClass}`}
+              />
+              neural {neuralStatus}
             </span>
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1600px] flex-1 p-3">
+      <main
+        className={`mx-auto flex w-full max-w-[1680px] flex-1 flex-col ${
+          isWorkspaceRoute ? "" : "p-3 lg:p-5"
+        }`}
+      >
         {children}
       </main>
     </div>

@@ -27,36 +27,51 @@ const METRIC_OPTIONS: { key: SignalMetricKey; label: string }[] = [
 ];
 
 const SVG_W = 960;
-const SVG_H = 232;
-const PAD_L = 56;
-const PAD_R = 16;
+const SVG_H = 120;
+const PAD_L = 52;
+const PAD_R = 12;
 const PLOT_W = SVG_W - PAD_L - PAD_R;
 
-const SHOT_Y = 24;
-const SHOT_H = 26;
+const SHOT_Y = 16;
+const SHOT_H = 16;
 
-const GRAPH_Y = 64;
-const GRAPH_H = 112;
+const GRAPH_Y = 38;
+const GRAPH_H = 54;
 
-const REC_Y = 190;
-const REC_H = 22;
+const REC_Y = 98;
+const REC_H = 14;
 
-const PLAYHEAD_Y1 = 16;
-const PLAYHEAD_Y2 = 218;
+const PLAYHEAD_Y1 = 11;
+const PLAYHEAD_Y2 = 114;
 
 function PlayheadLine({ duration }: { duration: number }) {
   const time = usePlayhead((s) => s.time);
   const x = xScale(time, duration, PAD_L, PLOT_W);
   return (
-    <line
-      x1={x}
-      x2={x}
-      y1={PLAYHEAD_Y1}
-      y2={PLAYHEAD_Y2}
-      stroke="var(--accent)"
-      strokeWidth={1.5}
-      pointerEvents="none"
-    />
+    <g pointerEvents="none">
+      <line
+        x1={x}
+        x2={x}
+        y1={PLAYHEAD_Y1}
+        y2={PLAYHEAD_Y2}
+        stroke="var(--accent)"
+        strokeWidth={1.5}
+      />
+      <polygon
+        points={`${x - 4},${PLAYHEAD_Y1 - 4} ${x + 4},${PLAYHEAD_Y1 - 4} ${x},${PLAYHEAD_Y1 + 1}`}
+        fill="var(--accent)"
+      />
+    </g>
+  );
+}
+
+function PlayheadReadout({ duration }: { duration: number }) {
+  const time = usePlayhead((s) => s.time);
+  return (
+    <span className="font-mono text-[12px] tabular-nums text-text">
+      <span className="text-accent">{fmtTime(time)}</span>
+      <span className="text-text-muted"> / {fmtTime(duration)}</span>
+    </span>
   );
 }
 
@@ -79,9 +94,10 @@ function ActiveShotOutline({
       y={SHOT_Y}
       width={w}
       height={SHOT_H}
-      fill="none"
+      rx={2}
+      fill="var(--accent-dim)"
       stroke="var(--accent)"
-      strokeWidth={1.5}
+      strokeWidth={1.25}
       pointerEvents="none"
     />
   );
@@ -114,10 +130,10 @@ function ActiveTimestepDot({
     <circle
       cx={x}
       cy={y}
-      r={3.5}
+      r={3.25}
       fill="var(--accent)"
       stroke="var(--bg)"
-      strokeWidth={1}
+      strokeWidth={1.25}
       pointerEvents="none"
     />
   );
@@ -149,6 +165,7 @@ function computeYRange(
 export function Timeline() {
   const { analysis, signal, recommendations } = useJob();
   const [metric, setMetric] = useState<SignalMetricKey>("mean_abs_response");
+  const [hoveredShotId, setHoveredShotId] = useState<string | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{
     x: number;
     t: number;
@@ -180,15 +197,20 @@ export function Timeline() {
     [yMin, yMax]
   );
 
-  const polylinePoints = useMemo(() => {
-    if (series.length === 0 || duration <= 0) return "";
-    return series
-      .map((pt) => {
-        const x = xScale(pt.start_s, duration, PAD_L, PLOT_W);
-        const y = yToPx(pt[metric]);
-        return `${x.toFixed(2)},${y.toFixed(2)}`;
-      })
+  const { polylinePoints, areaPoints } = useMemo(() => {
+    if (series.length === 0 || duration <= 0) {
+      return { polylinePoints: "", areaPoints: "" };
+    }
+    const pts = series.map((pt) => ({
+      x: xScale(pt.start_s, duration, PAD_L, PLOT_W),
+      y: yToPx(pt[metric]),
+    }));
+    const line = pts
+      .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
       .join(" ");
+    const baseY = (GRAPH_Y + GRAPH_H).toFixed(2);
+    const area = `${pts[0].x.toFixed(2)},${baseY} ${line} ${pts[pts.length - 1].x.toFixed(2)},${baseY}`;
+    return { polylinePoints: line, areaPoints: area };
   }, [series, duration, metric, yToPx]);
 
   const clientXToTime = useCallback(
@@ -253,8 +275,8 @@ export function Timeline() {
 
   if (!analysis) {
     return (
-      <div className="flex min-h-[180px] items-center justify-center rounded-[var(--radius)] border border-border bg-surface-1 p-4 text-xs text-text-muted">
-        Loading timeline…
+      <div className="flex min-h-[120px] items-center justify-center text-[12px] text-text-muted">
+        Loading timeline...
       </div>
     );
   }
@@ -264,25 +286,20 @@ export function Timeline() {
   const offsetNote = COPY.offsetNotes[analysis.neural.offset_applied_by];
 
   return (
-    <section
-      aria-label="Timeline"
-      className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface-1 p-3"
-    >
+    <section aria-label="Timeline" className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-text-muted">
-          <span className="font-medium text-text">Timeline</span>
-          <span className="font-mono tabular-nums">
-            {fmtTime(duration)} s
-          </span>
+        <div className="flex items-center gap-3">
+          <span className="text-[12px] font-semibold text-text">Timeline</span>
+          <PlayheadReadout duration={duration} />
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-text-muted">
-          <span>Series:</span>
+        <label className="flex items-center gap-2 text-[11px] text-text-muted">
+          <span className="hidden sm:inline">Series</span>
           <select
             value={metric}
             onChange={(e) => setMetric(e.target.value as SignalMetricKey)}
             disabled={!hasSignal}
-            className="rounded-[var(--radius)] border border-border bg-surface-2 px-2 py-1 font-mono text-xs text-text focus:border-accent focus:outline-none disabled:opacity-50"
+            className="ui-press rounded-[var(--radius)] border border-[var(--hairline)] bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-text focus:border-accent focus:outline-none disabled:opacity-50"
           >
             {METRIC_OPTIONS.map((opt) => (
               <option key={opt.key} value={opt.key}>
@@ -294,7 +311,7 @@ export function Timeline() {
       </div>
 
       <div className="w-full overflow-x-auto">
-        <div className="relative min-w-[640px]">
+        <div className="relative min-w-[480px]">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -303,10 +320,20 @@ export function Timeline() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            onPointerLeave={() => setHoverInfo(null)}
+            onPointerLeave={() => {
+              setHoverInfo(null);
+              setHoveredShotId(null);
+            }}
           >
+            <defs>
+              <linearGradient id="cutwise-signal-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="var(--text)" stopOpacity="0.14" />
+                <stop offset="100%" stopColor="var(--text)" stopOpacity="0.01" />
+              </linearGradient>
+            </defs>
+
             {/* Top time axis */}
-            <g className="font-mono text-[10px] fill-text-muted">
+            <g className="fill-text-muted font-mono text-[9.5px]">
               {timeTicks.map((t, idx) => {
                 const x = xScale(t, duration, PAD_L, PLOT_W);
                 return (
@@ -314,14 +341,14 @@ export function Timeline() {
                     <line
                       x1={x}
                       x2={x}
-                      y1={12}
-                      y2={18}
-                      stroke="var(--border)"
+                      y1={11}
+                      y2={15}
+                      stroke="var(--hairline)"
                       strokeWidth={1}
                     />
                     <text
                       x={x}
-                      y={10}
+                      y={9}
                       textAnchor={
                         idx === 0
                           ? "start"
@@ -342,7 +369,7 @@ export function Timeline() {
               x={PAD_L - 6}
               y={SHOT_Y + SHOT_H / 2 + 3}
               textAnchor="end"
-              className="fill-text-muted text-[10px]"
+              className="fill-text-muted text-[9.5px]"
             >
               Shots
             </text>
@@ -350,11 +377,16 @@ export function Timeline() {
               {shots.map((shot, idx) => {
                 const x1 = xScale(shot.start_s, duration, PAD_L, PLOT_W);
                 const x2 = xScale(shot.end_s, duration, PAD_L, PLOT_W);
-                const w = Math.max(1, x2 - x1);
+                const w = Math.max(1.5, x2 - x1);
+                const hovered = hoveredShotId === shot.id;
                 return (
                   <g
                     key={shot.id}
                     className="cursor-pointer"
+                    onPointerEnter={() => setHoveredShotId(shot.id)}
+                    onPointerLeave={() =>
+                      setHoveredShotId((prev) => (prev === shot.id ? null : prev))
+                    }
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       seekTo(shot.start_s);
@@ -362,20 +394,25 @@ export function Timeline() {
                   >
                     <rect
                       x={x1}
-                      y={SHOT_Y}
+                      y={hovered ? SHOT_Y - 1 : SHOT_Y}
                       width={w}
-                      height={SHOT_H}
+                      height={hovered ? SHOT_H + 1 : SHOT_H}
+                      rx={1.5}
                       fill={
-                        idx % 2 === 0 ? "var(--surface-2)" : "var(--surface-1)"
+                        hovered
+                          ? "var(--border)"
+                          : idx % 2 === 0
+                            ? "var(--surface-2)"
+                            : "var(--bg)"
                       }
-                      stroke="var(--border)"
+                      stroke="var(--bg)"
                       strokeWidth={0.75}
                     />
                     {w >= 26 && (
                       <text
                         x={x1 + 4}
                         y={SHOT_Y + SHOT_H / 2 + 3}
-                        className="pointer-events-none fill-text-muted font-mono text-[10px]"
+                        className="pointer-events-none fill-text-muted font-mono text-[9.5px]"
                       >
                         #{shot.index}
                       </text>
@@ -386,34 +423,30 @@ export function Timeline() {
               <ActiveShotOutline shots={shots} duration={duration} />
             </g>
 
-            {/* Row 2: Neural graph */}
+            {/* Row 2: Neural graph (hairline floor, no boxed rect) */}
             <rect
               x={PAD_L}
               y={GRAPH_Y}
               width={PLOT_W}
               height={GRAPH_H}
               fill="var(--bg)"
-              stroke="var(--border)"
+              fillOpacity={0.55}
+              rx={3}
+            />
+            <line
+              x1={PAD_L}
+              x2={PAD_L + PLOT_W}
+              y1={GRAPH_Y + GRAPH_H}
+              y2={GRAPH_Y + GRAPH_H}
+              stroke="var(--hairline)"
               strokeWidth={1}
             />
 
-            {/* Y-axis label */}
-            <text
-              x={12}
-              y={GRAPH_Y + GRAPH_H / 2}
-              textAnchor="middle"
-              transform={`rotate(-90 12 ${GRAPH_Y + GRAPH_H / 2})`}
-              className="fill-text-muted text-[9px]"
-            >
-              {metric} (model units)
-            </text>
-
             {hasSignal ? (
               <g>
-                {/* Y-axis min/max ticks */}
                 <text
                   x={PAD_L - 6}
-                  y={GRAPH_Y + 9}
+                  y={GRAPH_Y + 8}
                   textAnchor="end"
                   className="fill-text-muted font-mono text-[9px]"
                 >
@@ -421,14 +454,13 @@ export function Timeline() {
                 </text>
                 <text
                   x={PAD_L - 6}
-                  y={GRAPH_Y + GRAPH_H - 2}
+                  y={GRAPH_Y + GRAPH_H - 1}
                   textAnchor="end"
                   className="fill-text-muted font-mono text-[9px]"
                 >
                   {yMin.toFixed(2)}
                 </text>
 
-                {/* Zero line for signed mean_response */}
                 {zeroY !== null && (
                   <line
                     x1={PAD_L}
@@ -441,11 +473,16 @@ export function Timeline() {
                   />
                 )}
 
-                {/* Signal polyline */}
+                <polygon
+                  fill="url(#cutwise-signal-fill)"
+                  points={areaPoints}
+                />
+
                 <polyline
                   fill="none"
                   stroke="var(--text)"
                   strokeWidth={1.5}
+                  strokeLinejoin="round"
                   points={polylinePoints}
                 />
 
@@ -463,7 +500,7 @@ export function Timeline() {
                 x={PAD_L + PLOT_W / 2}
                 y={GRAPH_Y + GRAPH_H / 2 + 4}
                 textAnchor="middle"
-                className="fill-text-muted text-xs"
+                className="fill-text-muted text-[11px]"
               >
                 {COPY.fallbackReasons.neuralUnavailable(
                   analysis.neural.status
@@ -476,7 +513,7 @@ export function Timeline() {
               x={PAD_L - 6}
               y={REC_Y + REC_H / 2 + 3}
               textAnchor="end"
-              className="fill-text-muted text-[10px]"
+              className="fill-text-muted text-[9.5px]"
             >
               Recs
             </text>
@@ -496,9 +533,9 @@ export function Timeline() {
                   >
                     <rect
                       x={x1}
-                      y={REC_Y + 8}
+                      y={REC_Y + 4}
                       width={w}
-                      height={6}
+                      height={5}
                       rx={2}
                       fill="var(--accent)"
                       fillOpacity={0.35}
@@ -507,8 +544,8 @@ export function Timeline() {
                     />
                     <circle
                       cx={x1}
-                      cy={REC_Y + 11}
-                      r={3.5}
+                      cy={REC_Y + 6.5}
+                      r={3}
                       fill="var(--accent)"
                     />
                   </g>
@@ -516,13 +553,13 @@ export function Timeline() {
               })}
             </g>
 
-            {/* Hover crosshair */}
+            {/* Full-height hover scrub preview line */}
             {hoverInfo && (
               <line
                 x1={hoverInfo.x}
                 x2={hoverInfo.x}
-                y1={GRAPH_Y}
-                y2={GRAPH_Y + GRAPH_H}
+                y1={PLAYHEAD_Y1}
+                y2={PLAYHEAD_Y2}
                 stroke="var(--text-muted)"
                 strokeDasharray="2 2"
                 strokeWidth={1}
@@ -534,27 +571,27 @@ export function Timeline() {
             <PlayheadLine duration={duration} />
           </svg>
 
-          {/* Hover tooltip */}
+          {/* Compact hover scrub tooltip */}
           {hoverInfo && hasSignal && (
             <div
-              className="pointer-events-none absolute top-14 z-10 rounded-[var(--radius)] border border-border bg-surface-2 px-2 py-1 font-mono text-[11px] text-text tabular-nums"
+              className="pointer-events-none absolute top-4 z-10 rounded-[var(--radius)] bg-surface-2/95 px-2 py-1 font-mono text-[11px] text-text tabular-nums shadow-sm backdrop-blur-xs"
               style={{
                 left: `${Math.min(82, Math.max(8, (hoverInfo.x / SVG_W) * 100))}%`,
               }}
             >
-              <div>
-                t={fmtTime(hoverInfo.t)}s · step #{hoverInfo.index}
-              </div>
-              <div className="text-text-muted">
-                {metric}: {hoverInfo.value.toFixed(4)}
-              </div>
+              <span>
+                {fmtTime(hoverInfo.t)}s · step #{hoverInfo.index}
+              </span>
+              <span className="ml-2 text-text-muted">
+                {hoverInfo.value.toFixed(4)}
+              </span>
             </div>
           )}
         </div>
       </div>
 
       {hasSignal && (
-        <p className="text-[11px] leading-relaxed text-text-muted">
+        <p className="text-[10.5px] leading-snug text-text-muted sm:text-[11px]">
           {offsetNote}
         </p>
       )}

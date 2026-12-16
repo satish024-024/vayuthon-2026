@@ -4,12 +4,17 @@ export const NEUTRAL_LUT_INDEX = 127;
 
 /**
  * Diverging palette endpoints matching design tokens:
- * negative (#3F6E8C) -> neutral (#2A3035) -> positive (#E8A33D).
+ * cool slate-blue negative (#4A88B2) -> cortical neutral mid (#42484F) -> warm amber positive (#F0A840).
  */
 export const PALETTE = {
-  neg: [63, 110, 140] as const,
-  neutral: [42, 48, 53] as const,
-  pos: [232, 163, 61] as const,
+  neg: [82, 148, 192] as const,
+  neutral: [68, 74, 82] as const,
+  pos: [240, 168, 64] as const,
+} as const;
+
+const MID_STOPS = {
+  negMid: [68, 114, 146] as const,
+  posMid: [162, 122, 74] as const,
 } as const;
 
 export interface ColorScale {
@@ -23,6 +28,18 @@ export interface FillColorsStats {
   clampedHigh: number;
 }
 
+function lerpStop(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  t: number
+): [number, number, number] {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+}
+
 function buildColorLut(): { rgb: Uint8Array; float: Float32Array } {
   const rgb = new Uint8Array(LUT_SIZE * 3);
   const float = new Float32Array(LUT_SIZE * 3);
@@ -34,14 +51,18 @@ function buildColorLut(): { rgb: Uint8Array; float: Float32Array } {
 
     if (i <= NEUTRAL_LUT_INDEX) {
       const t = i / NEUTRAL_LUT_INDEX;
-      r = Math.round(PALETTE.neg[0] + (PALETTE.neutral[0] - PALETTE.neg[0]) * t);
-      g = Math.round(PALETTE.neg[1] + (PALETTE.neutral[1] - PALETTE.neg[1]) * t);
-      b = Math.round(PALETTE.neg[2] + (PALETTE.neutral[2] - PALETTE.neg[2]) * t);
+      [r, g, b] =
+        t < 0.5
+          ? lerpStop(PALETTE.neg, MID_STOPS.negMid, t * 2)
+          : lerpStop(MID_STOPS.negMid, PALETTE.neutral, (t - 0.5) * 2);
     } else {
-      const t = (i - (NEUTRAL_LUT_INDEX + 1)) / (LUT_SIZE - 1 - (NEUTRAL_LUT_INDEX + 1));
-      r = Math.round(PALETTE.neutral[0] + (PALETTE.pos[0] - PALETTE.neutral[0]) * t);
-      g = Math.round(PALETTE.neutral[1] + (PALETTE.pos[1] - PALETTE.neutral[1]) * t);
-      b = Math.round(PALETTE.neutral[2] + (PALETTE.pos[2] - PALETTE.neutral[2]) * t);
+      const t =
+        (i - (NEUTRAL_LUT_INDEX + 1)) /
+        (LUT_SIZE - 1 - (NEUTRAL_LUT_INDEX + 1));
+      [r, g, b] =
+        t < 0.5
+          ? lerpStop(PALETTE.neutral, MID_STOPS.posMid, t * 2)
+          : lerpStop(MID_STOPS.posMid, PALETTE.pos, (t - 0.5) * 2);
     }
 
     const offset = i * 3;
@@ -188,6 +209,117 @@ export function fillColors(
     outFloat32[dst] = lut[src];
     outFloat32[dst + 1] = lut[src + 1];
     outFloat32[dst + 2] = lut[src + 2];
+  }
+
+  return { nanCount, clampedLow, clampedHigh };
+}
+
+/** Hermite smoothstep in [0, 1]. */
+export function smoothstep(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * Fills outFloat32[20484 * 3] with sRGB [0..1] vertex colours smoothly interpolated
+ * between timestep indexA and indexB using smoothstep(alpha).
+ * Produces exact timestep colours when alpha <= 0, alpha >= 1, or indexA === indexB.
+ */
+export function fillInterpolatedColors(
+  data: Float32Array,
+  indexA: number,
+  indexB: number,
+  alpha: number,
+  scale: ColorScale,
+  outFloat32: Float32Array
+): FillColorsStats {
+  if (indexA === indexB || alpha <= 0) {
+    return fillColors(data, indexA, scale, outFloat32);
+  }
+  if (alpha >= 1) {
+    return fillColors(data, indexB, scale, outFloat32);
+  }
+  if (!Number.isInteger(indexA) || indexA < 0 || !Number.isInteger(indexB) || indexB < 0) {
+    throw new Error(`Invalid timestep indices: ${indexA}, ${indexB}`);
+  }
+  const rowA = indexA * VERTEX_COUNT;
+  const rowB = indexB * VERTEX_COUNT;
+  if (data.length < Math.max(rowA, rowB) + VERTEX_COUNT) {
+    throw new Error(
+      `Data length ${data.length} is too small for timesteps ${indexA}, ${indexB}.`
+    );
+  }
+  if (outFloat32.length < VERTEX_COUNT * 3) {
+    throw new Error(
+      `Output Float32Array length ${outFloat32.length} is smaller than ${VERTEX_COUNT * 3}.`
+    );
+  }
+
+  const s = smoothstep(alpha);
+  const limit = scale.limit;
+  const lut = COLOR_LUT_FLOAT;
+  const posSpan = LUT_SIZE - 1 - (NEUTRAL_LUT_INDEX + 1);
+  let nanCount = 0;
+  let clampedLow = 0;
+  let clampedHigh = 0;
+
+  for (let v = 0; v < VERTEX_COUNT; v++) {
+    const valA = data[rowA + v];
+    const valB = data[rowB + v];
+    const finA = Number.isFinite(valA);
+    const finB = Number.isFinite(valB);
+
+    let val: number;
+    if (finA && finB) {
+      val = valA + (valB - valA) * s;
+    } else if (finA) {
+      val = valA;
+      nanCount++;
+    } else if (finB) {
+      val = valB;
+      nanCount++;
+    } else {
+      nanCount++;
+      const neutralSrc = NEUTRAL_LUT_INDEX * 3;
+      const dst = v * 3;
+      outFloat32[dst] = lut[neutralSrc];
+      outFloat32[dst + 1] = lut[neutralSrc + 1];
+      outFloat32[dst + 2] = lut[neutralSrc + 2];
+      continue;
+    }
+
+    if (limit <= 0) {
+      const neutralSrc = NEUTRAL_LUT_INDEX * 3;
+      const dst = v * 3;
+      outFloat32[dst] = lut[neutralSrc];
+      outFloat32[dst + 1] = lut[neutralSrc + 1];
+      outFloat32[dst + 2] = lut[neutralSrc + 2];
+      continue;
+    }
+
+    if (val < -limit) clampedLow++;
+    else if (val > limit) clampedHigh++;
+
+    const norm = Math.max(-1, Math.min(1, val / limit));
+    let exactIdx: number;
+    if (norm < 0) {
+      exactIdx = (1 + norm) * NEUTRAL_LUT_INDEX;
+    } else if (norm === 0) {
+      exactIdx = NEUTRAL_LUT_INDEX;
+    } else {
+      exactIdx = NEUTRAL_LUT_INDEX + 1 + norm * posSpan;
+    }
+
+    const lo = Math.floor(exactIdx);
+    const hi = Math.min(LUT_SIZE - 1, lo + 1);
+    const frac = exactIdx - lo;
+    const loOff = lo * 3;
+    const hiOff = hi * 3;
+    const dst = v * 3;
+
+    outFloat32[dst] = lut[loOff] + (lut[hiOff] - lut[loOff]) * frac;
+    outFloat32[dst + 1] = lut[loOff + 1] + (lut[hiOff + 1] - lut[loOff + 1]) * frac;
+    outFloat32[dst + 2] = lut[loOff + 2] + (lut[hiOff + 2] - lut[loOff + 2]) * frac;
   }
 
   return { nanCount, clampedLow, clampedHigh };

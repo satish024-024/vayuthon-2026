@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import core
 
@@ -15,6 +16,7 @@ app.add_middleware(
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Timesteps", "X-Vertices", "X-Dtype", "Content-Length"],
 )
 
 
@@ -31,6 +33,11 @@ def _analysis_or_404(job_id: str) -> dict:
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/jobs")
+def list_jobs():
+    return core.list_jobs()
 
 
 @app.post("/jobs", status_code=202)
@@ -67,6 +74,36 @@ def job_signal(job_id: str):
     if not path.exists():
         raise HTTPException(404, "signal summary unavailable: TRIBE not imported")
     return JSONResponse(json.loads(path.read_text()))
+
+
+@app.api_route("/jobs/{job_id}/neural/vertices", methods=["GET", "HEAD"])
+def neural_vertices(job_id: str):
+    analysis = _analysis_or_404(job_id)
+    neural_status = analysis["neural"]["status"]
+    if neural_status != "completed":
+        raise HTTPException(
+            404, f"neural vertices unavailable: neural status is {neural_status}"
+        )
+    try:
+        preds = core.load_predictions(job_id)
+    except FileNotFoundError:
+        raise HTTPException(404, "neural vertices unavailable: predictions file missing")
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    if preds.dtype != np.dtype("<f4"):
+        preds = preds.astype("<f4")
+    body = np.ascontiguousarray(preds).tobytes(order="C")
+    timesteps, vertices = preds.shape
+    return Response(
+        content=body,
+        media_type="application/octet-stream",
+        headers={
+            "X-Timesteps": str(timesteps),
+            "X-Vertices": str(vertices),
+            "X-Dtype": "float32-le",
+            "Content-Length": str(len(body)),
+        },
+    )
 
 
 @app.get("/jobs/{job_id}/video")

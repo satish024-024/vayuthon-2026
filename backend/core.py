@@ -455,3 +455,60 @@ def validate_recommendations(recs, analysis: dict) -> list[str]:
             if phrase in blob:
                 errors.append(f"rec[{i}] banned claim phrase: '{phrase}'")
     return errors
+
+
+# ---------------------------------------------------------------- read helpers for API
+def list_jobs() -> list[dict]:
+    """Summaries of jobs with a readable analysis.json, newest analysis first.
+
+    Directories with an invalid id, a missing or unreadable analysis.json, or
+    an analysis missing the fields used here are skipped.
+    """
+    root = DATA_DIR / "jobs"
+    if not root.is_dir():
+        return []
+    rows = []
+    for entry in root.iterdir():
+        try:
+            if not entry.is_dir():
+                continue
+            path = job_dir(entry.name) / "analysis.json"
+            mtime = path.stat().st_mtime
+            analysis = json.loads(path.read_text())
+            summary = {
+                "job_id": entry.name,
+                "status": analysis["status"],
+                "neural_status": analysis["neural"]["status"],
+                "is_demo_precomputed": bool(
+                    analysis["video"].get("is_demo_precomputed", False)
+                ),
+                "duration_s": analysis["video"]["duration_s"],
+                "shots": len(analysis["shots"]),
+            }
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        rows.append((mtime, entry.name, summary))
+    rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
+    return [summary for _, _, summary in rows]
+
+
+def load_predictions(job_id: str) -> np.ndarray:
+    """Raw (T, VERTICES) array from tribe/predictions.npz, same key rule as import_tribe.
+
+    Raises FileNotFoundError if the file is absent and ValueError if it is unreadable
+    or has the wrong shape.
+    """
+    path = job_dir(job_id) / "tribe" / "predictions.npz"
+    if not path.exists():
+        raise FileNotFoundError(path.name)
+    try:
+        with np.load(path) as z:
+            key = "preds" if "preds" in z.files else z.files[0]
+            preds = z[key]
+    except Exception as exc:
+        raise ValueError(f"predictions.npz unreadable: {exc}") from exc
+    if preds.ndim != 2 or preds.shape[1] != VERTICES:
+        raise ValueError(
+            f"predictions shape {preds.shape} invalid; expected (T, {VERTICES})"
+        )
+    return preds

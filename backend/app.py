@@ -1,0 +1,139 @@
+"""CUTWISE backend API (FastAPI). Contract: docs/ANALYSIS_CONTRACT.md v1."""
+from __future__ import annotations
+
+import json
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+
+from . import core
+
+app = FastAPI(title="CUTWISE backend", version="1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _analysis_or_404(job_id: str) -> dict:
+    try:
+        analysis = core.load_analysis(job_id)
+    except ValueError:
+        raise HTTPException(400, "invalid job id")
+    if analysis is None:
+        raise HTTPException(404, f"job {job_id} not found")
+    return analysis
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.post("/jobs", status_code=202)
+async def create_job(video: UploadFile = File(...)):
+    data = await video.read()
+    try:
+        job_id = core.create_job(video.filename or "", data)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return {"job_id": job_id, "status": "queued"}
+
+
+@app.get("/jobs/{job_id}")
+def job_status(job_id: str):
+    analysis = _analysis_or_404(job_id)
+    return {
+        "job_id": job_id,
+        "status": analysis["status"],
+        "stage_errors": analysis["stage_errors"],
+        "neural_status": analysis["neural"]["status"],
+        "shots": len(analysis["shots"]),
+    }
+
+
+@app.get("/jobs/{job_id}/analysis")
+def job_analysis(job_id: str):
+    return _analysis_or_404(job_id)
+
+
+@app.get("/jobs/{job_id}/signal")
+def job_signal(job_id: str):
+    _analysis_or_404(job_id)
+    path = core.job_dir(job_id) / "signal_summary.json"
+    if not path.exists():
+        raise HTTPException(404, "signal summary unavailable: TRIBE not imported")
+    return JSONResponse(json.loads(path.read_text()))
+
+
+@app.get("/jobs/{job_id}/video")
+def job_video(job_id: str):
+    _analysis_or_404(job_id)
+    path = core.job_dir(job_id) / "source_video.mp4"
+    if not path.exists():
+        raise HTTPException(404, "video file missing")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@app.get("/jobs/{job_id}/shots/{shot_id}/keyframe")
+def shot_keyframe(job_id: str, shot_id: str):
+    analysis = _analysis_or_404(job_id)
+    shot = next((s for s in analysis["shots"] if s["id"] == shot_id), None)
+    if shot is None or not shot.get("keyframe"):
+        raise HTTPException(404, f"keyframe for {shot_id} not available")
+    path = core.job_dir(job_id) / shot["keyframe"]
+    if not path.exists():
+        raise HTTPException(404, "keyframe file missing")
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@app.post("/jobs/{job_id}/tribe-import")
+async def tribe_import(
+    job_id: str,
+    predictions: UploadFile = File(...),
+    segments: UploadFile = File(...),
+    inference_metadata: UploadFile | None = File(None),
+):
+    _analysis_or_404(job_id)
+    try:
+        segments_obj = json.loads((await segments.read()).decode("utf-8"))
+        metadata_obj = (
+            json.loads((await inference_metadata.read()).decode("utf-8"))
+            if inference_metadata is not None
+            else {}
+        )
+        analysis = core.import_tribe(
+            job_id, await predictions.read(), segments_obj, metadata_obj
+        )
+    except (ValueError, KeyError, json.JSONDecodeError) as exc:
+        raise HTTPException(422, str(exc))
+    return {
+        "job_id": job_id,
+        "neural_status": analysis["neural"]["status"],
+        "timesteps": len(analysis["neural"]["timesteps"]),
+    }
+
+
+@app.post("/jobs/{job_id}/recommendations")
+async def save_recommendations(job_id: str, payload: dict):
+    analysis = _analysis_or_404(job_id)
+    recs = payload.get("recommendations") if isinstance(payload, dict) else None
+    errors = core.validate_recommendations(recs, analysis)
+    if errors:
+        raise HTTPException(422, {"errors": errors})
+    core._write_json(core.job_dir(job_id) / "recommendations.json", recs)
+    analysis["recommendations_file"] = "recommendations.json"
+    core.save_analysis(job_id, analysis)
+    return {"job_id": job_id, "stored": len(recs)}
+
+
+@app.get("/jobs/{job_id}/recommendations")
+def get_recommendations(job_id: str):
+    _analysis_or_404(job_id)
+    path = core.job_dir(job_id) / "recommendations.json"
+    if not path.exists():
+        return {"recommendations": []}
+    return {"recommendations": json.loads(path.read_text())}

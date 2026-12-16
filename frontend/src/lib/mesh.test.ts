@@ -39,9 +39,14 @@ describe("fsaverage5 exported mesh assets", () => {
 
     // Faces must match element-for-element so prediction rows 0..20483 align identically.
     expect(pial.faces.length).toBe(inflated.faces.length);
+    let firstMismatch = -1;
     for (let i = 0; i < pial.faces.length; i++) {
-      expect(pial.faces[i]).toBe(inflated.faces[i]);
+      if (pial.faces[i] !== inflated.faces[i]) {
+        firstMismatch = i;
+        break;
+      }
     }
+    expect(firstMismatch).toBe(-1);
 
     // Verify LH (0..10241) has negative mean X and RH (10242..20483) has positive mean X.
     let lhSumX = 0;

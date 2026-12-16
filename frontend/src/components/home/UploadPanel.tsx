@@ -230,8 +230,8 @@ export function UploadPanel() {
           dragging
             ? "scale-[1.015] border-coral bg-surface-warn shadow-[0_0_0_4px_var(--accent-ring)]"
             : uploading
-              ? "cursor-wait border-[var(--border)] bg-surface-1 shadow-warm"
-              : "border-dashed border-[var(--border)] bg-surface-1 hover:border-text/45 hover:bg-surface-2/40 shadow-warm"
+              ? "cursor-wait border-[var(--border)] bg-surface-1"
+              : "border-dashed border-[var(--border)] bg-surface-1 hover:border-text/45 hover:bg-surface-2/40"
         }`}
       >
         <input

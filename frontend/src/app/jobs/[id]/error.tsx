@@ -16,7 +16,7 @@ export default function JobError({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center bg-bg p-6 text-text">
-      <div className="w-full max-w-lg rounded-[24px] border border-danger/40 bg-surface-1 p-6 shadow-warm">
+      <div className="w-full max-w-lg border-l-2 border-danger/60 pl-5">
         <div className="mb-2 flex items-center justify-between gap-3">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-danger uppercase">
             Workspace error

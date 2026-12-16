@@ -102,7 +102,7 @@ export function VideoPanel() {
       {activeFailure ? (
         <div
           role="alert"
-          className="flex min-h-[180px] flex-col justify-center gap-2 rounded-[14px] border border-danger/40 bg-surface-warn p-4 text-[13px]"
+          className="flex min-h-[180px] flex-col justify-center gap-2 border-l-2 border-danger/60 pl-4 text-[13px]"
         >
           <p className="font-semibold text-danger">Video could not be loaded.</p>
           <p className="font-mono text-[12px] tabular-nums text-text">

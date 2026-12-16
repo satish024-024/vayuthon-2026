@@ -121,7 +121,7 @@ function JobShell({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-6">
-        <div className="w-full max-w-lg rounded-[18px] border border-danger/40 bg-surface-1 p-6 shadow-warm">
+        <div className="w-full max-w-lg border-l-2 border-danger/60 pl-5">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-danger">
               Error {error.status > 0 ? `(${error.status})` : "(Network)"}

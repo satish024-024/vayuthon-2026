@@ -110,7 +110,7 @@ function WorkspaceSkeleton() {
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 shadow-warm">
+      <div>
         <div className="grid grid-cols-1 divide-y divide-[var(--hairline)] lg:grid-cols-[21fr_58fr_21fr] lg:divide-x lg:divide-y-0">
           <div className="flex flex-col gap-3 p-4">
             <div className="cutwise-shimmer aspect-video w-full rounded-[10px] bg-surface-2" />
@@ -231,7 +231,7 @@ export function ProgressView() {
       {isFailed && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-[18px] border border-danger/40 bg-surface-warn p-5"
+          className="flex flex-col gap-3 border-l-2 border-danger/60 pl-4"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-[14px] font-semibold text-danger">
@@ -249,7 +249,7 @@ export function ProgressView() {
               {analysis.stage_errors.map((err, idx) => (
                 <li
                   key={`${err.stage}-${idx}`}
-                  className="rounded-[12px] bg-surface-1 px-3 py-2 font-mono text-[12px] text-danger"
+                  className="font-mono text-[12px] text-danger"
                 >
                   <span className="font-semibold">{err.stage}:</span>{" "}
                   {err.error}
@@ -264,7 +264,7 @@ export function ProgressView() {
 
       <ol
         aria-label="Processing pipeline stages"
-        className="flex flex-col rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm"
+        className="flex flex-col border-t border-[var(--hairline)] pt-5"
       >
         {CONTRACT_STAGES.map((stage, idx) => {
           const isCurrent = !isFailed && stage === currentStatus;

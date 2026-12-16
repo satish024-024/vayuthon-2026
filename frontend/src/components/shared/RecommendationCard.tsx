@@ -21,12 +21,12 @@ export function RecommendationCard({
   };
 
   return (
-    <article className="flex flex-col gap-2.5 rounded-[14px] border border-[var(--hairline)] bg-surface-1 p-3.5 text-[12.5px]">
+    <article className="flex flex-col gap-2.5 border-t border-[var(--hairline)] py-4 text-[12.5px] first:border-t-0 first:pt-1">
       <header className="flex items-baseline justify-between gap-2">
         <button
           type="button"
           onClick={open}
-          className="ui-squash rounded-[8px] border border-[var(--border)] bg-surface-2 px-2 py-0.5 font-mono text-[12px] font-medium tabular-nums text-text hover:border-text/40 hover:bg-surface-1"
+          className="ui-squash font-mono text-[12px] font-semibold tabular-nums text-text underline decoration-[var(--border)] underline-offset-4 hover:text-coral"
         >
           {fmtTime(rec.start_time)}–{fmtTime(rec.end_time)}
         </button>

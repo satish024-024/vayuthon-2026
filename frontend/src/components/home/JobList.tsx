@@ -50,7 +50,7 @@ export function JobList({
       {loading ? (
         <div
           aria-label="Loading recent jobs"
-          className="flex flex-col divide-y divide-[var(--hairline)] overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 px-4 shadow-warm"
+          className="flex flex-col divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]"
         >
           {[0, 1, 2].map((idx) => (
             <div key={idx} className="flex flex-col gap-2 py-4">
@@ -62,21 +62,21 @@ export function JobList({
       ) : error ? (
         <div
           role="alert"
-          className="rounded-[18px] border border-danger/40 bg-surface-warn px-4 py-3 text-[12.5px] text-danger"
+          className="border-l-2 border-danger/60 pl-4 text-[12.5px] text-danger"
         >
           {error}
         </div>
       ) : jobs.length === 0 ? (
-        <div className="rounded-[18px] border border-[var(--hairline)] bg-surface-1 px-4 py-8 text-center text-[13.5px] text-text-secondary shadow-warm">
+        <div className="border-t border-[var(--hairline)] py-8 text-[13.5px] text-text-secondary">
           No jobs recorded on this backend yet.
         </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-[var(--hairline)] overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 shadow-warm">
+        <ul className="flex flex-col divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
           {jobs.map((job) => (
             <li key={job.job_id}>
               <Link
                 href={`/jobs/${encodeURIComponent(job.job_id)}`}
-                className="ui-press group flex flex-col gap-1.5 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-2/55 motion-reduce:transition-none"
+                className="ui-press group flex flex-col gap-1.5 py-3.5 transition-colors duration-150 hover:bg-surface-2/55 motion-reduce:transition-none"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">

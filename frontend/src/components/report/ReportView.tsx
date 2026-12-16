@@ -46,7 +46,7 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="report-card flex flex-col gap-3 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-5 shadow-warm sm:p-6"
+      className="report-card flex flex-col gap-3 border-t border-[var(--hairline)] py-6"
     >
       <h2 id={`${id}-title`} className="type-title text-text">
         {title}
@@ -287,7 +287,7 @@ export function ReportView() {
 
   return (
     <div className="report-root mx-auto flex w-full max-w-4xl flex-col gap-6 py-2 text-[14px] text-text">
-      <header className="flex flex-col gap-4 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm">
+      <header className="flex flex-col gap-4 pb-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1.5">
             <h1 className="type-display text-text">CUTWISE analysis report</h1>
@@ -474,7 +474,7 @@ export function ReportView() {
           />
         )}
         {signal?.parameters ? (
-          <pre className="overflow-x-auto whitespace-pre-wrap rounded-[12px] border border-[var(--hairline)] bg-surface-2/65 p-3 font-mono text-[11.5px] tabular-nums text-text">
+          <pre className="overflow-x-auto whitespace-pre-wrap border-l-2 border-[var(--hairline)] pl-4 font-mono text-[11.5px] tabular-nums text-text">
             {JSON.stringify(signal.parameters, null, 2)}
           </pre>
         ) : (

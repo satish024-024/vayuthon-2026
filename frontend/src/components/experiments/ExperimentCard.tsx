@@ -43,7 +43,7 @@ export function ExperimentCard({
   const observedItems = [...rec.visual_evidence, ...rec.shot_evidence];
 
   return (
-    <li className="grid grid-cols-1 gap-6 rounded-[18px] border border-[var(--hairline)] bg-surface-1 p-6 shadow-warm md:grid-cols-[210px_minmax(0,1fr)] md:gap-10">
+    <li className="grid grid-cols-1 gap-6 border-t border-[var(--hairline)] py-8 first:border-t-0 first:pt-2 md:grid-cols-[210px_minmax(0,1fr)] md:gap-10">
       <div className="flex flex-col items-start gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-text-secondary uppercase">
@@ -70,7 +70,7 @@ export function ExperimentCard({
           {rec.observation}
         </p>
 
-        <div className="flex flex-col gap-1.5 border-l-3 border-coral bg-surface-warn/70 px-4 py-3">
+        <div className="flex flex-col gap-1.5 border-l-2 border-coral pl-4">
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-amber-ink uppercase">
             Suggested edit
           </span>

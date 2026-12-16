@@ -158,7 +158,7 @@ export function ShotsView() {
       {isFallback && fallbackErrors.length > 0 && (
         <div
           role="status"
-          className="rounded-[14px] border border-danger/40 bg-surface-warn p-4 text-[12.5px]"
+          className="border-l-2 border-danger/60 pl-4 text-[12.5px]"
         >
           <p className="font-semibold text-danger">
             Shot detection fell back to ffmpeg-fallback
@@ -174,19 +174,19 @@ export function ShotsView() {
       )}
 
       {/* Desktop editorial table */}
-      <div className="hidden overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 shadow-warm md:block">
+      <div className="hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
-              <tr className="border-b border-[var(--hairline)] bg-surface-2/50 text-[12px] text-text-secondary">
-                <th className="py-3 pr-4 pl-5 font-semibold"># / ID</th>
+              <tr className="border-b border-[var(--hairline)] text-[12px] text-text-secondary">
+                <th className="py-3 pr-4 font-semibold"># / ID</th>
                 <th className="py-3 pr-4 font-semibold">Keyframe</th>
                 <th className="py-3 pr-4 font-semibold">Start – End</th>
                 <th className="py-3 pr-4 font-semibold">Duration</th>
                 <th className="py-3 pr-4 font-semibold">Production label</th>
                 <th className="py-3 pr-4 font-semibold">Source</th>
                 {hasSignal && (
-                  <th className="py-3 pr-5 text-right font-semibold">
+                  <th className="py-3 text-right font-semibold">
                     Mean |response| (model units)
                   </th>
                 )}
@@ -201,7 +201,7 @@ export function ShotsView() {
                     key={shot.id}
                     className="group transition-colors duration-150 hover:bg-surface-2/50 motion-reduce:transition-none"
                   >
-                    <td className="py-3 pr-4 pl-5 align-middle font-mono tabular-nums">
+                    <td className="py-3 pr-4 align-middle font-mono tabular-nums">
                       <Link
                         href={href}
                         className="block text-text transition-colors group-hover:text-coral"
@@ -265,7 +265,7 @@ export function ShotsView() {
                       </Link>
                     </td>
                     {hasSignal && (
-                      <td className="py-3 pr-5 text-right align-middle font-mono text-[12px] font-medium tabular-nums text-text">
+                      <td className="py-3 text-right align-middle font-mono text-[12px] font-medium tabular-nums text-text">
                         <Link href={href} className="block">
                           {meanVal !== null ? meanVal.toFixed(4) : "—"}
                         </Link>
@@ -280,7 +280,7 @@ export function ShotsView() {
       </div>
 
       {/* Mobile editorial list (390px) */}
-      <ul className="divide-y divide-[var(--hairline)] overflow-hidden rounded-[18px] border border-[var(--hairline)] bg-surface-1 px-4 shadow-warm md:hidden">
+      <ul className="divide-y divide-[var(--hairline)] md:hidden">
         {shots.map((shot) => {
           const meanVal = shotMeans.get(shot.id) ?? null;
           const href = `/jobs/${encodedId}?t=${shot.start_s}`;

@@ -160,7 +160,7 @@ export function ExperimentsView() {
       {persistedBanner.kind === "no_key" ? (
         <div
           role="status"
-          className="flex flex-col gap-1.5 rounded-[14px] border border-[var(--hairline)] bg-surface-warn px-5 py-4 text-[13px]"
+          className="flex flex-col gap-1.5 border-l-2 border-[var(--border)] pl-4 text-[13px]"
         >
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-amber-ink uppercase">
@@ -170,13 +170,13 @@ export function ExperimentsView() {
           <p className="text-text">{persistedBanner.message}</p>
           <p className="text-[12.5px] text-text-secondary">
             No experiments were fabricated. Set{" "}
-            <code className="rounded bg-surface-1 px-1.5 py-0.5 font-mono text-text">
+            <code className="font-mono text-text">
               GEMINI_API_KEY
             </code>{" "}
             in the backend environment and click{" "}
             <span className="font-medium text-text">Generate experiments</span>{" "}
             to query{" "}
-            <code className="rounded bg-surface-1 px-1.5 py-0.5 font-mono text-text">
+            <code className="font-mono text-text">
               gemini-2.5-flash
             </code>{" "}
             using this job&apos;s shots, signal summary, and timing.
@@ -187,7 +187,7 @@ export function ExperimentsView() {
       {persistedBanner.kind === "failed" ? (
         <div
           role="alert"
-          className="flex flex-col gap-1.5 rounded-[14px] border border-danger/40 bg-surface-warn px-5 py-4 text-[13px]"
+          className="flex flex-col gap-1.5 border-l-2 border-danger/60 pl-4 text-[13px]"
         >
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-danger uppercase">
             Generation failed
@@ -213,7 +213,7 @@ export function ExperimentsView() {
           {otherRecommendationErrors.map((e, i) => (
             <li
               key={`${e.stage}-${i}`}
-              className="rounded-[12px] border border-danger/40 bg-surface-warn px-4 py-3"
+              className="border-l-2 border-danger/60 pl-4"
             >
               <span className="font-mono text-[11px] font-semibold text-danger">
                 {e.stage}
@@ -236,7 +236,7 @@ export function ExperimentsView() {
           }
         />
       ) : (
-        <ol className="flex flex-col gap-5">
+        <ol className="flex flex-col">
           {sorted.map((rec, i) => (
             <ExperimentCard
               key={`${rec.start_time}-${rec.end_time}-${i}`}

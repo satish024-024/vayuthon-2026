@@ -56,3 +56,6 @@ Rule: pick fitting ones per screen, subtle, reduced-motion fallback, never fake 
 ## UX/UI tips (owner reel @theecommguy DgOXXIOtR2O, noted 2026-12-17)
 1 Pulse to confirm (action feedback pulse). 2 Expand same element (continuity, no jump cuts). 3 Crossfade icons with blur. 4 Rubber-band past edge (overscroll elasticity). 5 Reveal with masks. 6 Stage the focus (one focal point at a time). 7 Fitts's law (big, close targets). 8 Hick's law (fewer choices, faster decisions). 9 Doherty threshold (respond <400ms, keep flow). 10 DM-gated in reel, unknown.
 Apply in UI work with transitions library above; honesty rules unchanged.
+
+## UX/UI tips 2 (owner reel @theecommguy Dg5dwfkizu0, noted 2026-12-17)
+1 Sticky action bar. 2 One primary button per screen. 3 Total price upfront (NeuroScene: total time/cost upfront). 4 Live preview. 5 Forgiving search. 6 Icons need labels. 7 Inline validation. 8 Address autocomplete (forms). 9 Smart defaults. 10 Recently viewed (recent jobs).

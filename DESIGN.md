@@ -63,3 +63,6 @@ Apply in UI work with transitions library above; honesty rules unchanged.
 ## Text animations (owner reel @bendoescareer DgoQJnxt4pA, noted 2026-12-17)
 1 Split flap. 2 Typewriter. 3 Scramble decode. 4 Mask rise. 5 Gradient flow. 6 Word stagger. 7 Variable weight. 8 Marker highlight. 9 Number count-up/odometer. 10 Rotating word. 11 Scroll reveal (words darken on scroll). 12 Outline to fill. 13 RGB glitch. 14 Text on a path. 15 Squiggle underline. 16 3D extrude. 17 Text mask (photo under letters). 18 Strike and replace.
 NeuroScene priority: mask rise + word stagger hero, number count-up stats, rotating word, scroll reveal story, squiggle underline cursive accent. Avoid glitch/marker candy per owner verdict.
+
+## Design inspiration sites (owner reel @ux.elena DfAU8_eoRT5, noted 2026-12-17)
+minimal.gallery, httpster.net, siteinspire.com, fontsinuse.com, landing.love, lapa.ninja, darkmodedesign.com, hoverstat.es, land-book.com, designmadeingermany.de, onepagelove.com, bestwebsite.gallery. Use for references before UI work; light-theme picks for NeuroScene.
